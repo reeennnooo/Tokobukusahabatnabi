@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aksara — Pasar Buku Baru &amp; Preloved Pintar</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F4E3D'/%3E%3Cpath d='M8 24V9a3 3 0 0 1 3-3h13v20H11a3 3 0 0 1 0-6h13' fill='none' stroke='%23FAF8F4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <meta name="description" content="Platform jual beli buku baru, preloved mulus, dan edisi kolektor dengan kurator pintar, auto-ISBN, estimator harga otomatis, dan fitur intip bab." />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #FAF8F4;
+      --content: #F2EEE6;
+      --card: #FFFFFF;
+      --sidebar: #F5F2EB;
+      --border: #E5DFD3;
+      --card-border: #E5DFD3;
+      --foreground: #1C1917;
+      --muted-foreground: #6B635B;
+      --placeholder: #9C948A;
+      --primary: #1F4E3D;
+      --primary-foreground: #FAF8F4;
+      --secondary: #EBE4D7;
+      --secondary-foreground: #292524;
+      --link: #1F4E3D;
+      --success: #15803D;
+      --warning: #B45309;
+      --error: #B91C1C;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #141311;
+        --content: #1E1C19;
+        --card: #1A1916;
+        --sidebar: #171614;
+        --border: #2E2B26;
+        --card-border: #2E2B26;
+        --foreground: #F5F2EB;
+        --muted-foreground: #A8A095;
+        --placeholder: #736C63;
+        --primary: #D9A05B;
+        --primary-foreground: #141311;
+        --secondary: #2A2621;
+        --secondary-foreground: #F5F2EB;
+        --link: #E3B275;
+        --success: #4ADE80;
+        --warning: #FBBF24;
+        --error: #F87171;
+      }
+    }
+  </style>
+  <style>
+    .font-editorial {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    }
+
+    /* Tactile book cover 3D feel */
+    .book-stage {
+      perspective: 900px;
+    }
+    .book-cover-wrap {
+      position: relative;
+      border-radius: 3px 8px 8px 3px;
+      overflow: hidden;
+      box-shadow:
+        -3px 4px 10px rgba(0, 0, 0, 0.22),
+        0 10px 22px -6px rgba(0, 0, 0, 0.24),
+        inset 3px 0 6px rgba(255, 255, 255, 0.14);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+      transform-origin: left center;
+    }
+    .book-card:hover .book-cover-wrap {
+      transform: translateY(-4px) rotateY(-5deg);
+      box-shadow:
+        -6px 8px 16px rgba(0, 0, 0, 0.28),
+        0 18px 28px -8px rgba(0, 0, 0, 0.3),
+        inset 4px 0 8px rgba(255, 255, 255, 0.18);
+    }
+    .book-spine-sheen {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 14px;
+      background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.32) 0%,
+        rgba(255, 255, 255, 0.16) 28%,
+        rgba(0, 0, 0, 0.18) 54%,
+        rgba(255, 255, 255, 0.08) 78%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Subtle paper-grain surface overlay */
+    .paper-band {
+      background-image: radial-gradient(color-mix(in srgb, var(--foreground) 6%, transparent) 1px, transparent 0);
+      background-size: 18px 18px;
+    }
+
+    /* Custom clean scrollbars */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Modal & drawer transitions */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes slideInRight {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    .anim-modal { animation: fadeSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-drawer { animation: slideInRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    .toast-enter {
+      animation: fadeSlideUp 0.22s ease-out both;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)] shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <button id="brand-home-btn" type="button" class="flex items-center gap-2.5 text-left group shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shadow-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M8 7h6"/>
+            <path d="M8 11h4"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-editorial text-lg font-bold tracking-tight block leading-none">Aksara</span>
+          <span class="text-xs text-[var(--muted-foreground)] hidden sm:block leading-tight mt-0.5">Pasar Buku Baru &amp; Preloved</span>
+        </div>
+      </button>
+
+      <!-- Global Search (Desktop) -->
+      <div class="hidden md:flex flex-1 max-w-xl relative">
+        <label for="search-input-desktop" class="sr-only">Cari judul, penulis, ISBN, atau kota</label>
+        <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="search-input-desktop"
+          type="search"
+          placeholder="Cari judul buku, penulis, ISBN, atau kota penjual..."
+          class="w-full h-10 pl-10 pr-12 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)] transition-colors"
+        />
+        <kbd class="hidden lg:inline-flex items-center px-1.5 py-0.5 text-xs font-mono text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--border)] rounded absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="open-curator-btn" type="button" class="h-9 px-3 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 text-xs font-medium inline-flex items-center gap-1.5 transition-opacity" title="Kurator Buku Pintar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+          </svg>
+          <span class="hidden sm:inline">Kurator Pintar</span>
+        </button>
+
+        <button id="open-sell-btn" type="button" class="h-9 px-3 sm:px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-opacity">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"/><path d="M5 12h14"/>
+          </svg>
+          <span>Jual Buku</span>
+        </button>
+
+        <button id="open-shelf-btn" type="button" class="relative h-9 w-9 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] flex items-center justify-center transition-colors" title="Rak Saya (Wishlist, Lapak &amp; Pesanan)" aria-label="Rak Saya">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+          </svg>
+          <span id="wishlist-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold leading-none flex items-center justify-center">0</span>
+        </button>
+
+        <button id="open-cart-btn" type="button" class="relative h-9 px-2.5 sm:px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] inline-flex items-center gap-1.5 transition-colors" aria-label="Keranjang Belanja">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
+            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+          </svg>
+          <span id="cart-count-badge" class="text-xs font-semibold tabular-nums">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search Row -->
+    <div class="md:hidden px-4 pb-3 flex items-center gap-2">
+      <div class="relative flex-1">
+        <label for="search-input-mobile" class="sr-only">Cari buku</label>
+        <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="search-input-mobile"
+          type="search"
+          placeholder="Cari judul, penulis, ISBN..."
+          class="w-full h-9 pl-9 pr-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]"
+        />
+      </div>
+      <button id="mobile-filter-toggle" type="button" class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium inline-flex items-center gap-1.5 shrink-0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        Filter
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1">
+    <!-- Editorial Hero Section -->
+    <section class="border-b border-[var(--border)] paper-band">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <p class="text-xs font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">
+              Kurasi Buku Baru, Preloved Terverifikasi &amp; Edisi Langka
+            </p>
+            <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.15] text-[var(--foreground)]">
+              Temukan bacaan berikutnya, atau beri rumah baru bagi buku koleksimu.
+            </h1>
+            <p class="text-sm sm:text-base text-[var(--muted-foreground)] max-w-2xl leading-relaxed">
+              Intip bab pertama sebelum membeli, tawar harga buku preloved secara langsung, dan jual bukumu dalam 30 detik dengan deteksi ISBN &amp; estimasi harga pasar otomatis.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button id="hero-explore-btn" type="button" class="h-10 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95 transition-opacity">
+                Jelajahi Katalog
+              </button>
+              <button id="hero-curator-btn" type="button" class="h-10 px-4 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--content)] text-sm font-medium inline-flex items-center gap-2 transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+                </svg>
+                Cocokkan Buku untuk Saya
+              </button>
+              <button id="hero-sell-btn" type="button" class="h-10 px-4 rounded-lg border border-[var(--border)] hover:bg-[var(--card)] text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">
+                Titip Jual Buku &rarr;
+              </button>
+            </div>
+
+            <!-- Practical Trust Metrics -->
+            <div class="grid grid-cols-3 gap-4 pt-4 border-t border-[var(--border)] max-w-lg">
+              <div>
+                <div id="metric-total-books" class="text-lg sm:text-xl font-bold tabular-nums">12+</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Judul Terkurasi</div>
+              </div>
+              <div>
+                <div class="text-lg sm:text-xl font-bold tabular-nums">100%</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Cek Kondisi Asli</div>
+              </div>
+              <div>
+                <div class="text-lg sm:text-xl font-bold tabular-nums">30 dtk</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Jual via Auto-ISBN</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Editorial Spotlight Trio -->
+          <div class="lg:col-span-5">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-sm font-semibold">Pilihan Editor Minggu Ini</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Klik sampul untuk intip isi &amp; detail</p>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">
+                  Gratis Ongkir &ge; 150rb
+                </span>
+              </div>
+              <div id="hero-spotlight-grid" class="grid grid-cols-3 gap-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category & Filter Toolbar -->
+    <section id="catalog-section" class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-12">
+      <!-- Categories Horizontal Scroll -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 border-b border-[var(--border)]" id="category-tabs" role="tablist" aria-label="Kategori buku"></div>
+
+      <!-- Filter Bar -->
+      <div id="filter-bar" class="hidden md:flex flex-wrap items-center justify-between gap-3 py-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5" id="condition-filter-group">
+            <button type="button" data-condition="all" class="cond-btn px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Semua</button>
+            <button type="button" data-condition="Baru Segel" class="cond-btn px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Baru Segel</button>
+            <button type="button" data-condition="Preloved Mulus" class="cond-btn px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Preloved</button>
+            <button type="button" data-condition="Langka / Kolektor" class="cond-btn px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Kolektor</button>
+          </div>
+
+          <button id="discount-toggle-btn" type="button" class="h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[var(--content)] transition-colors">
+            <span>Hemat &ge;30%</span>
+          </button>
+
+          <button id="nego-toggle-btn" type="button" class="h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[var(--content)] transition-colors">
+            <span>Bisa Tawar</span>
+          </button>
+
+          <select id="price-filter-select" aria-label="Filter rentang harga" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+            <option value="all">Semua Harga</option>
+            <option value="under75">Di bawah Rp 75.000</option>
+            <option value="75to130">Rp 75.000 – Rp 130.000</option>
+            <option value="over130">Di atas Rp 130.000</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span id="results-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">12 buku</span>
+          <select id="sort-select" aria-label="Urutkan buku" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+            <option value="featured">Urutkan: Terpopuler</option>
+            <option value="price-asc">Harga: Termurah</option>
+            <option value="price-desc">Harga: Tertinggi</option>
+            <option value="rating-desc">Rating: Tertinggi</option>
+            <option value="newest">Terbaru Ditambahkan</option>
+          </select>
+          <button id="reset-filters-btn" type="button" class="hidden h-8 px-2.5 rounded-lg text-xs text-[var(--link)] hover:underline">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile summary row -->
+      <div class="flex md:hidden items-center justify-between py-3">
+        <span id="results-count-mobile" class="text-xs text-[var(--muted-foreground)] tabular-nums">12 buku</span>
+        <button id="reset-filters-mobile" type="button" class="hidden text-xs text-[var(--link)] font-medium">Reset filter</button>
+      </div>
+
+      <!-- Active Curator Recommendation Banner (hidden by default) -->
+      <div id="curator-banner" class="hidden mb-5 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="text-sm font-semibold flex items-center gap-2">
+            <span>Hasil Kurator Pintar</span>
+            <span id="curator-banner-summary" class="text-xs font-normal text-[var(--muted-foreground)]"></span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">Diurutkan berdasarkan kecocokan tujuan baca, ketebalan halaman, dan anggaranmu.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="edit-curator-btn" type="button" class="h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium">Ubah Preferensi</button>
+          <button id="clear-curator-btn" type="button" class="h-8 px-3 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Tutup</button>
+        </div>
+      </div>
+
+      <!-- Books Grid -->
+      <div id="books-grid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-16 px-4 bg-[var(--card)] border border-[var(--border)] rounded-xl">
+        <svg class="w-10 h-10 mx-auto text-[var(--muted-foreground)] mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          <path d="m9.5 10.5 5 5"/><path d="m14.5 10.5-5 5"/>
+        </svg>
+        <h3 class="text-base font-semibold">Buku tidak ditemukan</h3>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1 max-w-sm mx-auto">Coba ubah kata kunci pencarian atau longgarkan filter kategori, kondisi, dan rentang harga.</p>
+        <button id="empty-reset-btn" type="button" class="mt-4 h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">
+          Tampilkan Semua Buku
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="border-t border-[var(--border)] bg-[var(--card)]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--muted-foreground)]">
+      <div>
+        <span class="font-editorial font-bold text-sm text-[var(--foreground)]">Aksara</span>
+        <span class="mx-2">&middot;</span>
+        <span>Pasar Buku Baru &amp; Preloved Pintar. Promo aktif: <code class="px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--foreground)]">AKSARA10</code> &amp; <code class="px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--foreground)]">ONGKIRFREE</code></span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button type="button" onclick="openSellModal()" class="hover:text-[var(--foreground)]">Jual Buku</button>
+        <button type="button" onclick="openCuratorModal()" class="hover:text-[var(--foreground)]">Kurator Pintar</button>
+        <button type="button" onclick="openShelfModal('orders')" class="hover:text-[var(--foreground)]">Lacak Pesanan</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: BOOK DETAIL + INTIP BAB 1 + TAWAR HARGA          -->
+  <!-- ========================================================= -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="anim-modal bg-[var(--background)] border border-[var(--border)] w-full max-w-4xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="detail-category-pill" class="text-xs font-medium px-2.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0"></span>
+          <span id="detail-condition-pill" class="text-xs font-medium px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] shrink-0"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="detail-wishlist-btn" type="button" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-xs font-medium inline-flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <span id="detail-wishlist-label">Simpan</span>
+          </button>
+          <button id="close-detail-modal" type="button" class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] flex items-center justify-center" aria-label="Tutup">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="detail-modal-body" class="overflow-y-auto p-5 sm:p-6 space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: JUAL BUKU (AUTO-ISBN + ESTIMATOR HARGA OTOMATIS) -->
+  <!-- ========================================================= -->
+  <div id="sell-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="sell-modal-title">
+    <div class="anim-modal bg-[var(--background)] border border-[var(--border)] w-full max-w-4xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between">
+        <div>
+          <h2 id="sell-modal-title" class="font-editorial text-lg font-bold">Jual Buku di Aksara</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Auto-isi via ISBN &amp; estimasi harga pasar instan dalam 30 detik</p>
+        </div>
+        <button id="close-sell-modal" type="button" class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] flex items-center justify-center" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto p-5 sm:p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Form Column -->
+          <form id="sell-book-form" class="lg:col-span-8 space-y-4">
+            <!-- Smart ISBN Auto-fill Box -->
+            <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="sell-isbn" class="text-xs font-semibold">Deteksi Cepat ISBN-13</label>
+                <span class="text-xs text-[var(--muted-foreground)]">Otomatis isi metadata &amp; harga ritel</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="sell-isbn" type="text" placeholder="Contoh: 9786020332956" class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-mono focus:outline-none focus:border-[var(--primary)]" />
+                <button id="lookup-isbn-btn" type="button" class="h-9 px-3.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90 shrink-0">
+                  Auto-Isi ISBN
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="text-[var(--muted-foreground)]">Coba pindai cepat:</span>
+                <button type="button" data-preset-isbn="9786020332956" class="isbn-preset px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)]">Pulang – Tere Liye</button>
+                <button type="button" data-preset-isbn="9786024246945" class="isbn-preset px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)]">Laskar Pelangi</button>
+                <button type="button" data-preset-isbn="9780143127741" class="isbn-preset px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)]">Deep Work</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="sell-title" class="block text-xs font-medium mb-1">Judul Buku *</label>
+                <input id="sell-title" required type="text" placeholder="Judul lengkap buku" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+              <div>
+                <label for="sell-author" class="block text-xs font-medium mb-1">Penulis *</label>
+                <input id="sell-author" required type="text" placeholder="Nama penulis" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label for="sell-category" class="block text-xs font-medium mb-1">Kategori</label>
+                <select id="sell-category" class="w-full h-9 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]">
+                  <option value="Sastra & Fiksi">Sastra &amp; Fiksi</option>
+                  <option value="Pengembangan Diri">Pengembangan Diri</option>
+                  <option value="Bisnis & Ekonomi">Bisnis &amp; Ekonomi</option>
+                  <option value="Sains & Teknologi">Sains &amp; Teknologi</option>
+                  <option value="Sejarah & Budaya">Sejarah &amp; Budaya</option>
+                  <option value="Desain & Seni">Desain &amp; Seni</option>
+                </select>
+              </div>
+              <div>
+                <label for="sell-pages" class="block text-xs font-medium mb-1">Jumlah Halaman</label>
+                <input id="sell-pages" type="number" min="20" max="2000" value="310" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+              <div>
+                <label for="sell-city" class="block text-xs font-medium mb-1">Kota Pengiriman</label>
+                <input id="sell-city" type="text" value="Jakarta Selatan" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+            </div>
+
+            <!-- Condition & Smart Price Estimator -->
+            <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="sell-condition" class="block text-xs font-medium mb-1">Kondisi Fisik Buku</label>
+                  <select id="sell-condition" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]">
+                    <option value="Baru Segel" data-ratio="0.92">Baru Segel (Plastik utuh)</option>
+                    <option value="Preloved Mulus" data-ratio="0.65" selected>Preloved Mulus (95%)</option>
+                    <option value="Langka / Kolektor" data-ratio="1.15">Langka / Edisi Kolektor</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sell-retail-price" class="block text-xs font-medium mb-1">Harga Ritel / Toko (Rp)</label>
+                  <input id="sell-retail-price" type="number" min="15000" step="1000" value="110000" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+                <div>
+                  <label for="sell-price" class="block text-xs font-medium mb-1">Harga Jual Anda (Rp) *</label>
+                  <input id="sell-price" required type="number" min="10000" step="1000" value="72000" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[var(--muted-foreground)]">Saran Harga Cepat Laku</div>
+                    <div id="sell-suggested-price" class="font-bold text-sm tabular-nums">Rp 72.000</div>
+                  </div>
+                  <button id="apply-suggested-price" type="button" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">Pakai</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="sell-negotiable" type="checkbox" checked class="accent-[var(--primary)] rounded" />
+                  <span>Aktifkan fitur <strong>Tawar Harga</strong> untuk pembeli</span>
+                </label>
+                <span class="text-[var(--muted-foreground)]">Estimasi terima bersih (pot. 3%): <strong id="sell-net-payout" class="text-[var(--foreground)] tabular-nums">Rp 69.840</strong></span>
+              </div>
+            </div>
+
+            <div>
+              <label for="sell-synopsis" class="block text-xs font-medium mb-1">Sinopsis &amp; Catatan Kondisi</label>
+              <textarea id="sell-synopsis" rows="2" placeholder="Ceritakan singkat isi buku serta kondisi fisik (mis. jilid rapi, tanpa lipatan, bonus pembatas buku)..." class="w-full p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]"></textarea>
+            </div>
+
+            <!-- Cover Palette Selector -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-medium text-[var(--muted-foreground)]">Warna Sampul:</span>
+                <div id="sell-palette-picker" class="flex items-center gap-1.5"></div>
+              </div>
+              <button type="submit" class="h-10 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95 shadow-sm">
+                Tayangkan Buku Sekarang
+              </button>
+            </div>
+          </form>
+
+          <!-- Live Preview Column -->
+          <div class="lg:col-span-4 flex flex-col">
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3 flex-1">
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Pratinjau Langsung</div>
+              <div id="sell-live-preview" class="max-w-[210px] mx-auto w-full"></div>
+              <div class="pt-2 border-t border-[var(--border)] space-y-1">
+                <div id="preview-title-text" class="font-editorial font-bold text-sm leading-snug line-clamp-2">Judul Buku Anda</div>
+                <div id="preview-author-text" class="text-xs text-[var(--muted-foreground)]">Nama Penulis</div>
+                <div class="flex items-baseline gap-2 pt-1">
+                  <span id="preview-price-text" class="text-base font-bold tabular-nums">Rp 72.000</span>
+                  <span id="preview-retail-text" class="text-xs text-[var(--muted-foreground)] line-through tabular-nums">Rp 110.000</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: KURATOR PINTAR (SMART BOOK MATCHER)              -->
+  <!-- ========================================================= -->
+  <div id="curator-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="curator-modal-title">
+    <div class="anim-modal bg-[var(--background)] border border-[var(--border)] w-full max-w-2xl max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between">
+        <div>
+          <h2 id="curator-modal-title" class="font-editorial text-lg font-bold">Kurator Buku Pintar</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Jawab 3 pertanyaan singkat untuk rekomendasi buku paling cocok</p>
+        </div>
+        <button id="close-curator-modal" type="button" class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] flex items-center justify-center" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto p-5 sm:p-6 space-y-5">
+        <div>
+          <div class="text-xs font-semibold mb-2">1. Apa tujuan atau suasana bacamu saat ini?</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="curator-mood-options">
+            <button type="button" data-mood="sastra" class="curator-opt text-left p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition-colors">
+              <div class="text-sm font-semibold">Cerita &amp; Emosi Mendalam</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Novel sastra, sejarah hidup, kisah berkesan</div>
+            </button>
+            <button type="button" data-mood="growth" class="curator-opt text-left p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition-colors">
+              <div class="text-sm font-semibold">Upgrade Diri &amp; Kebiasaan</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Psikologi praktis, filosofi tenang, produktivitas</div>
+            </button>
+            <button type="button" data-mood="bisnis" class="curator-opt text-left p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition-colors">
+              <div class="text-sm font-semibold">Karier, Uang &amp; Strategi</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Keuangan pribadi, startup, teknologi &amp; desain</div>
+            </button>
+            <button type="button" data-mood="wawasan" class="curator-opt text-left p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition-colors">
+              <div class="text-sm font-semibold">Perluas Cakrawala Ilmu</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Sejarah peradaban, semesta, sains populer</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold mb-2">2. Ketebalan buku yang nyaman?</div>
+          <div class="grid grid-cols-3 gap-2" id="curator-length-options">
+            <button type="button" data-length="short" class="curator-opt p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-center hover:border-[var(--primary)]">
+              <div class="text-xs font-semibold">Ringkas</div>
+              <div class="text-xs text-[var(--muted-foreground)]">&lt; 300 hal</div>
+            </button>
+            <button type="button" data-length="medium" class="curator-opt p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-center hover:border-[var(--primary)]">
+              <div class="text-xs font-semibold">Sedang</div>
+              <div class="text-xs text-[var(--muted-foreground)]">300–450 hal</div>
+            </button>
+            <button type="button" data-length="long" class="curator-opt p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-center hover:border-[var(--primary)]">
+              <div class="text-xs font-semibold">Mendalam</div>
+              <div class="text-xs text-[var(--muted-foreground)]">&gt; 450 hal</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold mb-2">3. Preferensi anggaran?</div>
+          <div class="grid grid-cols-3 gap-2" id="curator-budget-options">
+            <button type="button" data-budget="hemat" class="curator-opt p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-center hover:border-[var(--primary)]">
+              <div class="text-xs font-semibold">Hemat</div>
+              <div class="text-xs text-[var(--muted-foreground)]">&le; Rp 85rb</div>
+            </button>
+            <button type="button" data-budget="menengah" class="curator-opt p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-center hover:border-[var(--primary)]">
+              <div class="text-xs font-semibold">Fleksibel</div>
+              <div class="text-xs text-[var(--muted-foreground)]">&le; Rp 140rb</div>
+            </button>
+            <button type="button" data-budget="bebas" class="curator-opt p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-center hover:border-[var(--primary)]">
+              <div class="text-xs font-semibold">Kolektor</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Bebas</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button id="apply-curator-btn" type="button" class="h-10 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+            Tampilkan Rekomendasi Terbaik
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: RAK SAYA (WISHLIST, LAPAK SAYA, PESANAN SAYA)    -->
+  <!-- ========================================================= -->
+  <div id="shelf-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="shelf-modal-title">
+    <div class="anim-modal bg-[var(--background)] border border-[var(--border)] w-full max-w-3xl max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between">
+        <h2 id="shelf-modal-title" class="font-editorial text-lg font-bold">Rak Saya</h2>
+        <button id="close-shelf-modal" type="button" class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] flex items-center justify-center" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="px-5 pt-3 border-b border-[var(--border)] bg-[var(--card)] flex gap-2 overflow-x-auto no-scrollbar">
+        <button type="button" data-shelf-tab="wishlist" class="shelf-tab pb-2.5 px-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap">Wishlist</button>
+        <button type="button" data-shelf-tab="listings" class="shelf-tab pb-2.5 px-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap">Lapak Saya</button>
+        <button type="button" data-shelf-tab="orders" class="shelf-tab pb-2.5 px-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap">Pesanan Saya</button>
+      </div>
+      <div id="shelf-modal-body" class="overflow-y-auto p-5 space-y-3 min-h-[260px]"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- DRAWER: KERANJANG BELANJA & CHECKOUT INSTAN               -->
+  <!-- ========================================================= -->
+  <div id="cart-drawer" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex justify-end" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
+    <div id="cart-backdrop" class="flex-1"></div>
+    <aside class="anim-drawer w-full max-w-md bg-[var(--background)] border-l border-[var(--border)] h-full flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between">
+        <div>
+          <h2 id="cart-drawer-title" class="font-editorial text-lg font-bold">Keranjang Belanja</h2>
+          <p id="cart-subtitle" class="text-xs text-[var(--muted-foreground)]">0 buku dipilih</p>
+        </div>
+        <button id="close-cart-drawer" type="button" class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] flex items-center justify-center" aria-label="Tutup keranjang">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Free shipping progress bar -->
+      <div id="shipping-progress-wrap" class="px-5 py-2.5 bg-[var(--content)] border-b border-[var(--border)] text-xs space-y-1.5">
+        <div id="shipping-progress-text" class="text-[var(--muted-foreground)]">Tambah Rp 150.000 lagi untuk Gratis Ongkir</div>
+        <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+          <div id="shipping-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Cart Items / Checkout Body -->
+      <div id="cart-body" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+      <!-- Cart Footer -->
+      <div id="cart-footer" class="p-5 border-t border-[var(--border)] bg-[var(--card)] space-y-3"></div>
+    </aside>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    // =====================================================================
+    // DATA: CURATED INDONESIAN & INTERNATIONAL BOOK CATALOG
+    // =====================================================================
+    const COVER_PALETTES = [
+      { id: 'ocean',    bg: '#16324F', accent: '#E6B86A', ink: '#F7F3E9', motif: 'waves' },
+      { id: 'terracotta', bg: '#7C3626', accent: '#F2C57C', ink: '#FFF8F0', motif: 'columns' },
+      { id: 'forest',   bg: '#1E4335', accent: '#D8B46C', ink: '#F4F1EA', motif: 'arch' },
+      { id: 'slate',    bg: '#1F2937', accent: '#60A5FA', ink: '#F9FAFB', motif: 'orbits' },
+      { id: 'ochre',    bg: '#8C621B', accent: '#1F2421', ink: '#FFFBF0', motif: 'coins' },
+      { id: 'burgundy', bg: '#5C1F2E', accent: '#E8A89A', ink: '#FDF5F5', motif: 'botanical' },
+      { id: 'indigo',   bg: '#232B54', accent: '#E9C46A', ink: '#F4F5FA', motif: 'cosmos' },
+      { id: 'teal',     bg: '#144D53', accent: '#F4A261', ink: '#F2F9F9', motif: 'bauhaus' },
+      { id: 'charcoal', bg: '#18181B', accent: '#34D399', ink: '#F4F4F5', motif: 'code' },
+      { id: 'sand',     bg: '#4A3B32', accent: '#E09F3E', ink: '#FAF6F0', motif: 'strata' },
+      { id: 'archipelago', bg: '#2A403D', accent: '#E9B872', ink: '#F6F3EB', motif: 'map' },
+      { id: 'crimson',  bg: '#432818', accent: '#BB9457', ink: '#FFE6A7', motif: 'ascent' }
+    ];
+
+    const INITIAL_BOOKS = [
+      {
+        id: 'bk-1',
+        title: 'Laut Bercerita',
+        author: 'Leila S. Chudori',
+        category: 'Sastra & Fiksi',
+        condition: 'Preloved Mulus',
+        price: 68000,
+        retailPrice: 115000,
+        rating: 4.9,
+        reviewsCount: 142,
+        pages: 379,
+        year: 2017,
+        publisher: 'Kepustakaan Populer Gramedia',
+        isbn: '9786024246945',
+        language: 'Indonesia',
+        city: 'Jakarta Selatan',
+        seller: 'Pustaka Kemang',
+        sellerRating: 4.9,
+        negotiable: true,
+        minOffer: 60000,
+        stock: 2,
+        palette: COVER_PALETTES[0],
+        moods: ['sastra'],
+        conditionNotes: ['Sampul mulus 95%, tanpa lipatan punggung', 'Halaman bersih tanpa coretan', 'Original KPG cetakan ke-45'],
+        synopsis: 'Novel fiksi sejarah yang menuturkan kisah Biru Laut dan kawan-kawan aktivis mahasiswa di akhir dekade 1990-an, serta penantian panjang keluarga yang kehilangan.',
+        excerpt: 'Mataku menatap langit-langit yang lembap. Di luar sana, ombak Laut Jawa terdengar seperti napas panjang yang tak pernah selesai. Aku selalu percaya bahwa setiap cerita yang hilang akan selalu menemukan jalan pulang—meski harus menunggu bertahun-tahun dalam diam, tersimpan di sela-sela huruf yang kita tuliskan diam-diam.',
+        reviews: [
+          { user: 'Nadia R.', rating: 5, text: 'Buku preloved tapi mulus banget kayak baru! Packing kardus + bubble wrap rapi.', date: '2 hari lalu' },
+          { user: 'Dimas K.', rating: 5, text: 'Pengiriman cepat, penjual ramah saat saya tawar tipis.', date: '1 minggu lalu' }
+        ]
+      },
+      {
+        id: 'bk-2',
+        title: 'Filosofi Teras',
+        author: 'Henry Manampiring',
+        category: 'Pengembangan Diri',
+        condition: 'Baru Segel',
+        price: 98000,
+        retailPrice: 118000,
+        rating: 4.8,
+        reviewsCount: 218,
+        pages: 320,
+        year: 2023,
+        publisher: 'Penerbit Buku Kompas',
+        isbn: '9786024125189',
+        language: 'Indonesia',
+        city: 'Bandung',
+        seller: 'Toko Buku Cikapundung',
+        sellerRating: 5.0,
+        negotiable: false,
+        stock: 8,
+        palette: COVER_PALETTES[1],
+        moods: ['growth'],
+        conditionNotes: ['Baru bersegel plastik penerbit', 'Edisi revisi terbaru dengan ilustrasi', 'Bonus pembatas buku Aksara'],
+        synopsis: 'Pengantar praktis filsafat Stoisisme kuno untuk mengatasi kecemasan, emosi negatif, dan membangun ketangguhan mental di tengah hiruk-pikuk kehidupan modern.',
+        excerpt: 'Ada hal-hal yang berada di bawah kendali kita, dan ada hal-hal yang tidak berada di bawah kendali kita. Sumber terbesar dari kegelisahan manusia modern bukanlah peristiwa itu sendiri, melainkan obsesi kita untuk memaksa hal-hal di luar kendali agar tunduk pada keinginan kita.',
+        reviews: [
+          { user: 'Raka P.', rating: 5, text: 'Segel utuh, cetakan terbaru dan original 100%.', date: '3 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-3',
+        title: 'Bumi Manusia',
+        author: 'Pramoedya Ananta Toer',
+        category: 'Sastra & Fiksi',
+        condition: 'Langka / Kolektor',
+        price: 145000,
+        retailPrice: 165000,
+        rating: 5.0,
+        reviewsCount: 189,
+        pages: 535,
+        year: 2015,
+        publisher: 'Lentera Dipantara',
+        isbn: '9789799731234',
+        language: 'Indonesia',
+        city: 'Yogyakarta',
+        seller: 'Kios Lawas Malioboro',
+        sellerRating: 4.9,
+        negotiable: true,
+        minOffer: 130000,
+        stock: 1,
+        palette: COVER_PALETTES[2],
+        moods: ['sastra', 'wawasan'],
+        conditionNotes: ['Edisi sampul klasik Lentera Dipantara (Hard-to-find)', 'Kertas sedikit menguning alami khas koleksi', 'Jilid benang kuat, bebas sobek'],
+        synopsis: 'Roman pembuka Tetralogi Buru yang mengisahkan Minke, pemuda pribumi terpelajar di masa Hindia Belanda, berhadapan dengan ketidakadilan kolonial dan cinta kepada Annelies.',
+        excerpt: 'Seorang terpelajar harus sudah berbuat adil sejak dalam pikiran apalagi dalam perbuatan. Di atas kertas-kertas berbahasa Belanda yang kugoreskan tiap malam, aku mulai menyadari bahwa dunia modern datang membawa dua wajah: cahaya pengetahuan sekaligus bayang-bayang penindasan.',
+        reviews: [
+          { user: 'Sinta W.', rating: 5, text: 'Cetakan lama yang dicari-cari! Kondisi terawat luar biasa.', date: '5 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-4',
+        title: 'Atomic Habits',
+        author: 'James Clear',
+        category: 'Pengembangan Diri',
+        condition: 'Baru Segel',
+        price: 108000,
+        retailPrice: 135000,
+        rating: 4.9,
+        reviewsCount: 312,
+        pages: 356,
+        year: 2024,
+        publisher: 'Gramedia Pustaka Utama',
+        isbn: '9786020633176',
+        language: 'Indonesia',
+        city: 'Jakarta Pusat',
+        seller: 'Aksara Official Store',
+        sellerRating: 5.0,
+        negotiable: false,
+        stock: 14,
+        palette: COVER_PALETTES[3],
+        moods: ['growth', 'bisnis'],
+        conditionNotes: ['100% Original GPU bersegel', 'Kertas bookpaper ringan nyaman dibaca', 'Garansi tukar jika cacat cetak'],
+        synopsis: 'Panduan berbasis riset tentang bagaimana perubahan kecil 1% setiap hari menghasilkan transformasi kebiasaan luar biasa melalui empat hukum perubahan perilaku.',
+        excerpt: 'Kebiasaan adalah bunga majemuk dari perbaikan diri. Jika Anda bisa menjadi 1 persen lebih baik setiap hari selama satu tahun, Anda akan berakhir tiga puluh tujuh kali lebih baik saat selesai. Anda tidak naik ke level tujuan Anda; Anda jatuh ke level sistem Anda.',
+        reviews: [
+          { user: 'Budi H.', rating: 5, text: 'Wajib punya. Pengiriman same-day sampai sore.', date: '1 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-5',
+        title: 'The Psychology of Money',
+        author: 'Morgan Housel',
+        category: 'Bisnis & Ekonomi',
+        condition: 'Preloved Mulus',
+        price: 62000,
+        retailPrice: 98000,
+        rating: 4.8,
+        reviewsCount: 164,
+        pages: 262,
+        year: 2022,
+        publisher: 'Baca',
+        isbn: '9786026486578',
+        language: 'Indonesia',
+        city: 'Surabaya',
+        seller: 'Rak Baca Tunjungan',
+        sellerRating: 4.8,
+        negotiable: true,
+        minOffer: 54000,
+        stock: 1,
+        palette: COVER_PALETTES[4],
+        moods: ['bisnis', 'growth'],
+        conditionNotes: ['Preloved koleksi pribadi, dibaca 1 kali', 'Ada pembatas pita bersih', 'Bebas stabilo dan lipatan'],
+        synopsis: 'Sembilan belas kisah pendek yang mengeksplorasi cara manusia berpikir tentang uang, keserakahan, kebahagiaan, dan mengapa perilaku jauh lebih penting daripada rumus finansial.',
+        excerpt: 'Keberhasilan finansial bukanlah ilmu eksakta. Ini adalah keterampilan lunak, di mana cara Anda berperilaku lebih penting daripada seberapa cerdas Anda. Kekayaan sejati adalah apa yang tidak Anda lihat—mobil yang tidak dibeli, kebebasan memilih bangun pagi untuk melakukan hal yang bermakna.',
+        reviews: [
+          { user: 'Fajar A.', rating: 5, text: 'Hemat hampir 40% dan bukunya masih wangi baru.', date: '4 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-6',
+        title: 'Sapiens: Riwayat Singkat Umat Manusia',
+        author: 'Yuval Noah Harari',
+        category: 'Sejarah & Budaya',
+        condition: 'Preloved Mulus',
+        price: 89000,
+        retailPrice: 155000,
+        rating: 4.9,
+        reviewsCount: 197,
+        pages: 525,
+        year: 2021,
+        publisher: 'Kepustakaan Populer Gramedia',
+        isbn: '9786024244163',
+        language: 'Indonesia',
+        city: 'Bandung',
+        seller: 'Lapak Dago Atas',
+        sellerRating: 4.9,
+        negotiable: true,
+        minOffer: 78000,
+        stock: 1,
+        palette: COVER_PALETTES[9],
+        moods: ['wawasan'],
+        conditionNotes: ['Sudah tersampul mika bening rapi', 'Punggung buku mulus tanpa retak', 'Original KPG'],
+        synopsis: 'Perjalanan ambisius menelusuri sejarah Homo sapiens dari Revolusi Kognitif 70.000 tahun silam hingga revolusi pertanian, uang, imperium, dan era sains modern.',
+        excerpt: 'Seratus ribu tahun yang lalu, setidaknya enam spesies manusia menghuni bumi. Hari ini hanya tinggal satu: kita, Homo sapiens. Rahasia keberhasilan kita bukanlah otot yang lebih kuat, melainkan kemampuan unik untuk bekerja sama secara fleksibel dalam jumlah besar berkat fiksi bersama.',
+        reviews: [
+          { user: 'Laras M.', rating: 5, text: 'Sudah disampul mika, bersih banget!', date: '6 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-7',
+        title: 'Cantik Itu Luka',
+        author: 'Eka Kurniawan',
+        category: 'Sastra & Fiksi',
+        condition: 'Baru Segel',
+        price: 118000,
+        retailPrice: 138000,
+        rating: 4.8,
+        reviewsCount: 131,
+        pages: 486,
+        year: 2023,
+        publisher: 'Gramedia Pustaka Utama',
+        isbn: '9786020366517',
+        language: 'Indonesia',
+        city: 'Semarang',
+        seller: 'Aksara Official Store',
+        sellerRating: 5.0,
+        negotiable: false,
+        stock: 6,
+        palette: COVER_PALETTES[5],
+        moods: ['sastra'],
+        conditionNotes: ['Baru bersegel edisi terbaru', 'Diterjemahkan ke lebih dari 30 bahasa'],
+        synopsis: 'Epik realisme magis yang memadukan sejarah kolonial, mitos keluarga Dewi Ayu, dan satire tajam mengenai Indonesia melalui narasi yang tak terlupakan.',
+        excerpt: 'Suatu sore di akhir pekan di bulan Maret, Dewi Ayu bangkit dari kuburan setelah dua puluh satu tahun kematian. Angin laut berembus pelan menyapu tanah pekuburan yang sunyi, seolah seluruh kota pesisir telah lama menunggu sebuah rahasia besar dibuka kembali.',
+        reviews: [
+          { user: 'Hendra S.', rating: 5, text: 'Karya sastra Indonesia kelas dunia.', date: '1 minggu lalu' }
+        ]
+      },
+      {
+        id: 'bk-8',
+        title: 'Clean Code',
+        author: 'Robert C. Martin',
+        category: 'Sains & Teknologi',
+        condition: 'Preloved Mulus',
+        price: 175000,
+        retailPrice: 320000,
+        rating: 4.9,
+        reviewsCount: 84,
+        pages: 464,
+        year: 2020,
+        publisher: 'Pearson / Prentice Hall',
+        isbn: '9780132350884',
+        language: 'Inggris',
+        city: 'Depok',
+        seller: 'Kode & Kertas',
+        sellerRating: 4.9,
+        negotiable: true,
+        minOffer: 155000,
+        stock: 1,
+        palette: COVER_PALETTES[8],
+        moods: ['bisnis', 'wawasan'],
+        conditionNotes: ['Edisi impor asli berbahasa Inggris', 'Kondisi 92% mulus, ada beberapa lipatan sudut tipis', 'Halaman cetak sangat tajam'],
+        synopsis: 'Panduan klasik rekayasa perangkat lunak tentang cara menulis kode yang rapi, mudah dibaca, modular, dan tahan uji untuk tim developer profesional.',
+        excerpt: 'Code is clean if it can be understood easily—by everyone on the team. Clean code can be read and enhanced by a developer other than its original author. Ratio of time spent reading versus writing is well over 10 to 1, so making it easy to read makes it easier to write.',
+        reviews: [
+          { user: 'Arif T.', rating: 5, text: 'Susah cari yang ori murah, ini worth it banget!', date: '3 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-9',
+        title: 'The Design of Everyday Things',
+        author: 'Don Norman',
+        category: 'Desain & Seni',
+        condition: 'Baru Segel',
+        price: 139000,
+        retailPrice: 175000,
+        rating: 4.9,
+        reviewsCount: 96,
+        pages: 368,
+        year: 2023,
+        publisher: 'Basic Books / Edisi Revisi',
+        isbn: '9780465050659',
+        language: 'Inggris',
+        city: 'Jakarta Selatan',
+        seller: 'Studio Baca Selatan',
+        sellerRating: 5.0,
+        negotiable: false,
+        stock: 5,
+        palette: COVER_PALETTES[7],
+        moods: ['bisnis', 'wawasan'],
+        conditionNotes: ['Edisi revisi & diperluas, baru segel', 'Wajib baca untuk UI/UX dan Product Designer'],
+        synopsis: 'Buku fundamental tentang desain berpusat pada manusia: mengapa sebuah pintu membuat kita bingung harus mendorong atau menarik, dan prinsip affordance serta signifier.',
+        excerpt: 'Two of the most important characteristics of good design are discoverability and understanding. When we interact with a product, we need to figure out how to work it—if a simple door requires a sign saying "Push", the design has already failed its user.',
+        reviews: [
+          { user: 'Clara V.', rating: 5, text: 'Pengiriman super aman, sudut buku tidak penyok sama sekali.', date: '2 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-10',
+        title: 'Nusantara: Sejarah Indonesia',
+        author: 'Bernard H.M. Vlekke',
+        category: 'Sejarah & Budaya',
+        condition: 'Langka / Kolektor',
+        price: 168000,
+        retailPrice: 210000,
+        rating: 4.9,
+        reviewsCount: 58,
+        pages: 508,
+        year: 2016,
+        publisher: 'Kepustakaan Populer Gramedia',
+        isbn: '9789799101075',
+        language: 'Indonesia',
+        city: 'Yogyakarta',
+        seller: 'Kios Lawas Malioboro',
+        sellerRating: 4.9,
+        negotiable: true,
+        minOffer: 150000,
+        stock: 1,
+        palette: COVER_PALETTES[10],
+        moods: ['wawasan'],
+        conditionNotes: ['Edisi hardcover koleksi terbatas', 'Peta historis lipat di dalam masih utuh lengkap', 'Kondisi terawat 93%'],
+        synopsis: 'Karya historiografi monumental yang merangkum dinamika kepulauan Nusantara mulai dari kerajaan maritim Sriwijaya dan Majapahit hingga terbentuknya Indonesia modern.',
+        excerpt: 'Kepulauan yang membentang di sepanjang khatulistiwa ini bukanlah sekadar kumpulan pulau yang terpisah oleh lautan; justru lautlah yang selama berabad-abad menjadi jalan raya perniagaan, pertukaran bahasa, dan simpul peradaban maritim Asia Tenggara.',
+        reviews: [
+          { user: 'Wahyu N.', rating: 5, text: 'Hardcover mulus, peta lipatnya masih utuh!', date: '1 minggu lalu' }
+        ]
+      },
+      {
+        id: 'bk-11',
+        title: 'Zero to One',
+        author: 'Peter Thiel & Blake Masters',
+        category: 'Bisnis & Ekonomi',
+        condition: 'Preloved Mulus',
+        price: 54000,
+        retailPrice: 98000,
+        rating: 4.7,
+        reviewsCount: 112,
+        pages: 224,
+        year: 2022,
+        publisher: 'Gramedia Pustaka Utama',
+        isbn: '9786020319872',
+        language: 'Indonesia',
+        city: 'Tangerang',
+        seller: 'Rak Founder BSD',
+        sellerRating: 4.8,
+        negotiable: true,
+        minOffer: 46000,
+        stock: 2,
+        palette: COVER_PALETTES[11],
+        moods: ['bisnis'],
+        conditionNotes: ['Ringkas, mudah ditamatkan dalam akhir pekan', 'Kondisi 94% mulus tanpa coretan'],
+        synopsis: 'Catatan tajam tentang membangun startup dan masa depan: mengapa inovasi sejati melompat dari nol ke satu (mencipta hal baru), bukan sekadar menyalin dari satu ke n.',
+        excerpt: 'Setiap momen dalam bisnis hanya terjadi sekali. Bill Gates berikutnya tidak akan membangun sistem operasi. Larry Page berikutnya tidak akan membuat mesin pencari. Jika Anda menyalin mereka, Anda tidak sedang belajar dari mereka.',
+        reviews: [
+          { user: 'Kevin L.', rating: 5, text: 'Harga mantap, buku ringan tapi isinya padat.', date: '5 hari lalu' }
+        ]
+      },
+      {
+        id: 'bk-12',
+        title: 'Kosmos',
+        author: 'Carl Sagan',
+        category: 'Sains & Teknologi',
+        condition: 'Baru Segel',
+        price: 124000,
+        retailPrice: 158000,
+        rating: 5.0,
+        reviewsCount: 153,
+        pages: 432,
+        year: 2023,
+        publisher: 'Kepustakaan Populer Gramedia',
+        isbn: '9786024242244',
+        language: 'Indonesia',
+        city: 'Malang',
+        seller: 'Pustaka Ijen',
+        sellerRating: 4.9,
+        negotiable: false,
+        stock: 4,
+        palette: COVER_PALETTES[6],
+        moods: ['wawasan', 'sastra'],
+        conditionNotes: ['Baru bersegel, halaman ilustrasi penuh warna', 'Terjemahan resmi KPG'],
+        synopsis: 'Eksplorasi puitis mengenai asal-usul alam semesta, bintang, evolusi kehidupan, dan tempat manusia yang rapuh namun menakjubkan di tengah samudra kosmik.',
+        excerpt: 'Kosmos adalah segala sesuatu yang pernah ada, sedang ada, atau akan pernah ada. Nitrogen dalam DNA kita, kalsium dalam gigi kita, besi dalam darah kita—semuanya ditempa di bagian dalam bintang-bintang yang runtuh. Kita terbuat dari debu bintang.',
+        reviews: [
+          { user: 'Anisa D.', rating: 5, text: 'Bahasa terjemahannya puitis sekali dan ilustrasi berwarna.', date: '2 hari lalu' }
+        ]
+      }
+    ];
+
+    const ISBN_PRESETS = {
+      '9786020332956': {
+        title: 'Pulang',
+        author: 'Tere Liye',
+        category: 'Sastra & Fiksi',
+        pages: 400,
+        retailPrice: 99000,
+        synopsis: 'Kisah Bujang menelusuri perjalanan pulang menembus dunia bayangan, persahabatan, dan makna keberanian sejati.',
+        paletteId: 'crimson'
+      },
+      '9786024246945': {
+        title: 'Laskar Pelangi',
+        author: 'Andrea Hirata',
+        category: 'Sastra & Fiksi',
+        pages: 529,
+        retailPrice: 109000,
+        synopsis: 'Perjuangan sepuluh anak Belitung mempertahankan sekolah kecil mereka dengan mimpi besar dan persahabatan hangat.',
+        paletteId: 'ochre'
+      },
+      '9780143127741': {
+        title: 'Deep Work',
+        author: 'Cal Newport',
+        category: 'Pengembangan Diri',
+        pages: 304,
+        retailPrice: 145000,
+        synopsis: 'Aturan praktis untuk membangun fokus mendalam tanpa distraksi di era kerja digital yang serba bising.',
+        paletteId: 'slate'
+      }
+    };
+
+    const CATEGORIES = [
+      'Semua',
+      'Sastra & Fiksi',
+      'Pengembangan Diri',
+      'Bisnis & Ekonomi',
+      'Sains & Teknologi',
+      'Sejarah & Budaya',
+      'Desain & Seni'
+    ];
+
+    const PROMO_CODES = {
+      'AKSARA10': { type: 'percent', value: 10, label: 'Diskon 10% Promo Aksara' },
+      'ONGKIRFREE': { type: 'shipping', value: 100, label: 'Gratis Ongkir Penuh' }
+    };
+
+    // =====================================================================
+    // APPLICATION STATE (PERSISTED IN LOCALSTORAGE)
+    // =====================================================================
+    const STORAGE_KEY = 'aksara_marketplace_v1';
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    }
+
+    const saved = loadSavedState();
+
+    const state = {
+      books: saved?.books?.length ? saved.books : INITIAL_BOOKS,
+      cart: saved?.cart || [], // [{ bookId, qty, customPrice? }]
+      wishlist: saved?.wishlist || ['bk-1', 'bk-12'],
+      orders: saved?.orders || [],
+      search: '',
+      category: 'Semua',
+      condition: 'all',
+      discountOnly: false,
+      negoOnly: false,
+      priceRange: 'all',
+      sort: 'featured',
+      curator: null, // { mood, length, budget }
+      activeDetailId: null,
+      detailTab: 'overview', // overview | excerpt | reviews
+      excerptFontSize: 15,
+      cartStep: 'items', // items | checkout | success
+      appliedPromo: null,
+      shippingMethod: 'reguler',
+      paymentMethod: 'QRIS Instan',
+      lastOrder: null,
+      shelfTab: 'wishlist',
+      sellPaletteId: 'forest'
+    };
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          books: state.books,
+          cart: state.cart,
+          wishlist: state.wishlist,
+          orders: state.orders
+        }));
+      } catch {
+        // Ignore storage quota issues
+      }
+    }
+
+    // =====================================================================
+    // HELPERS & BESPOKE EDITORIAL SVG BOOK COVER GENERATOR
+    // =====================================================================
+    function formatRp(num) {
+      return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getDiscountPct(book) {
+      if (!book.retailPrice || book.retailPrice <= book.price) return 0;
+      return Math.round(((book.retailPrice - book.price) / book.retailPrice) * 100);
+    }
+
+    function wrapSvgLines(text, maxChars, maxLines) {
+      const words = String(text || 'Tanpa Judul').trim().split(/\s+/);
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const candidate = current ? current + ' ' + word : word;
+        if (candidate.length <= maxChars) {
+          current = candidate;
+        } else {
+          if (current) lines.push(current);
+          current = word.slice(0, maxChars);
+          if (lines.length >= maxLines - 1) break;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      return lines;
+    }
+
+    function buildMotifSvg(motif, accent, ink) {
+      switch (motif) {
+        case 'waves':
+          return `
+            <path d="M0 245 Q60 220 120 245 T240 245 L240 340 L0 340 Z" fill="${accent}" fill-opacity="0.22"/>
+            <path d="M0 268 Q60 244 120 268 T240 268 L240 340 L0 340 Z" fill="${accent}" fill-opacity="0.34"/>
+            <circle cx="176" cy="212" r="22" fill="${accent}" fill-opacity="0.82"/>
+            <path d="M0 296 Q60 278 120 296 T240 296" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.5" fill="none"/>
+          `;
+        case 'columns':
+          return `
+            <rect x="34" y="218" width="172" height="6" fill="${accent}" fill-opacity="0.65"/>
+            <rect x="46" y="228" width="16" height="86" rx="2" fill="${accent}" fill-opacity="0.32"/>
+            <rect x="88" y="228" width="16" height="86" rx="2" fill="${accent}" fill-opacity="0.32"/>
+            <rect x="136" y="228" width="16" height="86" rx="2" fill="${accent}" fill-opacity="0.32"/>
+            <rect x="178" y="228" width="16" height="86" rx="2" fill="${accent}" fill-opacity="0.32"/>
+            <circle cx="120" cy="196" r="14" stroke="${accent}" stroke-width="2" fill="none"/>
+          `;
+        case 'arch':
+          return `
+            <path d="M46 340 L46 238 A74 74 0 0 1 194 238 L194 340 Z" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.5"/>
+            <path d="M72 340 L72 248 A48 48 0 0 1 168 248 L168 340 Z" fill="${accent}" fill-opacity="0.24"/>
+            <circle cx="120" cy="242" r="16" fill="${accent}" fill-opacity="0.72"/>
+          `;
+        case 'orbits':
+          return `
+            <ellipse cx="120" cy="248" rx="76" ry="26" transform="rotate(-24 120 248)" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.6" fill="none"/>
+            <ellipse cx="120" cy="248" rx="76" ry="26" transform="rotate(24 120 248)" stroke="${ink}" stroke-opacity="0.3" stroke-width="1.4" fill="none"/>
+            <circle cx="120" cy="248" r="12" fill="${accent}"/>
+            <circle cx="176" cy="222" r="5" fill="${ink}"/>
+            <circle cx="66" cy="272" r="4" fill="${accent}"/>
+          `;
+        case 'coins':
+          return `
+            <circle cx="96" cy="252" r="44" fill="${accent}" fill-opacity="0.22" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.5"/>
+            <circle cx="144" cy="252" r="44" fill="${ink}" fill-opacity="0.16" stroke="${ink}" stroke-opacity="0.55" stroke-width="1.5"/>
+            <line x1="40" y1="308" x2="200" y2="308" stroke="${ink}" stroke-opacity="0.4" stroke-width="1.5"/>
+          `;
+        case 'botanical':
+          return `
+            <circle cx="120" cy="244" r="42" fill="${accent}" fill-opacity="0.22"/>
+            <path d="M120 315 C120 270 80 250 74 218 C102 222 118 244 120 266 C122 244 138 222 166 218 C160 250 120 270 120 315 Z" fill="${accent}" fill-opacity="0.7"/>
+            <circle cx="120" cy="212" r="14" stroke="${ink}" stroke-opacity="0.55" stroke-width="1.5" fill="none"/>
+          `;
+        case 'cosmos':
+          return `
+            <circle cx="120" cy="248" r="52" stroke="${accent}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 4" fill="none"/>
+            <circle cx="120" cy="248" r="30" fill="${accent}" fill-opacity="0.26"/>
+            <circle cx="120" cy="248" r="11" fill="${accent}"/>
+            <circle cx="62" cy="214" r="2.5" fill="${ink}"/><circle cx="182" cy="204" r="3" fill="${accent}"/>
+            <circle cx="174" cy="292" r="2" fill="${ink}"/><circle cx="70" cy="288" r="2.5" fill="${accent}"/>
+          `;
+        case 'bauhaus':
+          return `
+            <rect x="44" y="206" width="66" height="98" fill="${accent}" fill-opacity="0.72"/>
+            <circle cx="148" cy="255" r="46" fill="${ink}" fill-opacity="0.18"/>
+            <rect x="132" y="246" width="54" height="16" rx="8" fill="${ink}" fill-opacity="0.82"/>
+          `;
+        case 'code':
+          return `
+            <rect x="34" y="200" width="172" height="106" rx="8" fill="${ink}" fill-opacity="0.08" stroke="${accent}" stroke-opacity="0.45" stroke-width="1.3"/>
+            <rect x="48" y="220" width="62" height="7" rx="3.5" fill="${accent}" fill-opacity="0.85"/>
+            <rect x="48" y="238" width="118" height="6" rx="3" fill="${ink}" fill-opacity="0.38"/>
+            <rect x="64" y="254" width="90" height="6" rx="3" fill="${accent}" fill-opacity="0.5"/>
+            <rect x="48" y="270" width="76" height="6" rx="3" fill="${ink}" fill-opacity="0.28"/>
+            <rect x="48" y="286" width="44" height="6" rx="3" fill="${accent}" fill-opacity="0.65"/>
+          `;
+        case 'strata':
+          return `
+            <path d="M0 226 C64 208 156 242 240 216 L240 340 L0 340 Z" fill="${accent}" fill-opacity="0.22"/>
+            <path d="M0 256 C82 238 148 274 240 248 L240 340 L0 340 Z" fill="${accent}" fill-opacity="0.38"/>
+            <path d="M0 288 C78 274 162 302 240 282 L240 340 L0 340 Z" fill="${ink}" fill-opacity="0.16"/>
+          `;
+        case 'map':
+          return `
+            <path d="M36 248 Q64 228 96 244 T162 238 T206 254" stroke="${accent}" stroke-width="4" stroke-linecap="round" fill="none" stroke-opacity="0.75"/>
+            <path d="M54 274 Q94 260 132 276 T194 268" stroke="${ink}" stroke-width="2" stroke-dasharray="5 5" fill="none" stroke-opacity="0.45"/>
+            <circle cx="96" cy="244" r="6" fill="${ink}"/><circle cx="162" cy="238" r="6" fill="${accent}"/>
+          `;
+        default:
+          return `
+            <polygon points="36,304 120,196 204,304" fill="${accent}" fill-opacity="0.28"/>
+            <polygon points="84,304 152,216 210,304" fill="${accent}" fill-opacity="0.55"/>
+            <line x1="36" y1="304" x2="204" y2="304" stroke="${ink}" stroke-opacity="0.45" stroke-width="1.5"/>
+          `;
+      }
+    }
+
+    function renderBookCoverSVG(book, compact = false) {
+      const p = book.palette || COVER_PALETTES[0];
+      const titleLines = wrapSvgLines(book.title, compact ? 13 : 14, 3);
+      const startY = titleLines.length === 1 ? 82 : titleLines.length === 2 ? 72 : 62;
+      const lineHeight = 27;
+
+      const titleMarkup = titleLines.map((line, i) => `
+        <text x="26" y="${startY + i * lineHeight}" fill="${p.ink}" font-family="Georgia, serif" font-size="22" font-weight="700">${escapeHtml(line)}</text>
+      `).join('');
+
+      const authorText = (book.author || '').length > 24 ? book.author.slice(0, 23) + '…' : (book.author || '');
+      const catText = (book.category || '').toUpperCase();
+
+      return `
+        <div class="book-cover-wrap aspect-[240/340] w-full select-none" style="background:${p.bg};">
+          <svg viewBox="0 0 240 340" class="w-full h-full block" role="img" aria-label="Sampul buku ${escapeHtml(book.title)}">
+            <rect width="240" height="340" fill="${p.bg}"/>
+            <rect x="16" y="16" width="208" height="308" fill="none" stroke="${p.ink}" stroke-opacity="0.16" stroke-width="1"/>
+            <text x="26" y="38" fill="${p.accent}" font-family="system-ui, sans-serif" font-size="12" font-weight="600" letter-spacing="1.2">${escapeHtml(catText.slice(0, 19))}</text>
+            <line x1="26" y1="47" x2="72" y2="47" stroke="${p.accent}" stroke-width="2"/>
+            ${titleMarkup}
+            <text x="26" y="${startY + titleLines.length * lineHeight + 10}" fill="${p.ink}" fill-opacity="0.82" font-family="system-ui, sans-serif" font-size="13">${escapeHtml(authorText)}</text>
+            ${buildMotifSvg(p.motif, p.accent, p.ink)}
+            <text x="26" y="316" fill="${p.ink}" fill-opacity="0.55" font-family="Georgia, serif" font-size="12" font-style="italic">aksara edition</text>
+          </svg>
+          <div class="book-spine-sheen"></div>
+        </div>
+      `;
+    }
+
+    // =====================================================================
+    // TOAST NOTIFICATION
+    // =====================================================================
+    function showToast(message, tone = 'default') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const toneBorder = tone === 'success'
+        ? 'border-[var(--success)]'
+        : tone === 'error'
+          ? 'border-[var(--error)]'
+          : 'border-[var(--border)]';
+
+      el.className = `toast-enter pointer-events-none px-4 py-3 rounded-xl bg-[var(--card)] border ${toneBorder} shadow-lg text-xs font-medium text-[var(--foreground)] flex items-center gap-2.5`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    // =====================================================================
+    // CURATOR SCORING ENGINE
+    // =====================================================================
+    function scoreBookForCurator(book, prefs) {
+      if (!prefs) return null;
+      let score = 58;
+      const reasons = [];
+
+      if (book.moods && book.moods.includes(prefs.mood)) {
+        score += 24;
+        const moodNames = {
+          sastra: 'Sesuai selera cerita mendalam',
+          growth: 'Pas untuk upgrade kebiasaan',
+          bisnis: 'Relevan untuk karier & strategi',
+          wawasan: 'Kaya wawasan & ilmu baru'
+        };
+        reasons.push(moodNames[prefs.mood]);
+      }
+
+      const len = book.pages || 300;
+      const lenMatch =
+        (prefs.length === 'short' && len < 300) ||
+        (prefs.length === 'medium' && len >= 300 && len <= 450) ||
+        (prefs.length === 'long' && len > 450);
+      if (lenMatch) {
+        score += 10;
+        reasons.push(`Tebal pas (${len} hal)`);
+      }
+
+      const budgetMatch =
+        (prefs.budget === 'hemat' && book.price <= 85000) ||
+        (prefs.budget === 'menengah' && book.price <= 140000) ||
+        prefs.budget === 'bebas';
+      if (budgetMatch) {
+        score += 8;
+        reasons.push('Masuk anggaran');
+      } else {
+        score -= 10;
+      }
+
+      return {
+        score: Math.min(99, Math.max(55, score)),
+        reason: reasons[0] || 'Rating pembaca tinggi'
+      };
+    }
+
+    // =====================================================================
+    // FILTERING & RENDERING CATALOG
+    // =====================================================================
+    function getFilteredBooks() {
+      const q = state.search.trim().toLowerCase();
+      let list = state.books.filter(book => {
+        if (state.category !== 'Semua' && book.category !== state.category) return false;
+        if (state.condition !== 'all' && book.condition !== state.condition) return false;
+        if (state.discountOnly && getDiscountPct(book) < 30) return false;
+        if (state.negoOnly && !book.negotiable) return false;
+        if (state.priceRange === 'under75' && book.price >= 75000) return false;
+        if (state.priceRange === '75to130' && (book.price < 75000 || book.price > 130000)) return false;
+        if (state.priceRange === 'over130' && book.price <= 130000) return false;
+
+        if (q) {
+          const hay = `${book.title} ${book.author} ${book.isbn} ${book.category} ${book.city} ${book.seller}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (state.curator) {
+        list = [...list].sort((a, b) => scoreBookForCurator(b, state.curator).score - scoreBookForCurator(a, state.curator).score);
+      } else {
+        list = [...list].sort((a, b) => {
+          if (state.sort === 'price-asc') return a.price - b.price;
+          if (state.sort === 'price-desc') return b.price - a.price;
+          if (state.sort === 'rating-desc') return (b.rating || 0) - (a.rating || 0);
+          if (state.sort === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
+          return (b.reviewsCount || 0) - (a.reviewsCount || 0);
+        });
+      }
+      return list;
+    }
+
+    function renderCategoryTabs() {
+      const el = document.getElementById('category-tabs');
+      el.innerHTML = CATEGORIES.map(cat => {
+        const active = state.category === cat;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-category="${escapeHtml(cat)}"
+            class="cat-tab shrink-0 h-8 px-3.5 rounded-full text-xs font-medium transition-colors ${
+              active
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                : 'bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+            }"
+          >${escapeHtml(cat)}</button>
+        `;
+      }).join('');
+    }
+
+    function renderFilterControls() {
+      document.querySelectorAll('.cond-btn').forEach(btn => {
+        const active = btn.dataset.condition === state.condition;
+        btn.className = `cond-btn px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      const discBtn = document.getElementById('discount-toggle-btn');
+      discBtn.className = `h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+        state.discountOnly
+          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)]'
+      }`;
+
+      const negoBtn = document.getElementById('nego-toggle-btn');
+      negoBtn.className = `h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+        state.negoOnly
+          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)]'
+      }`;
+
+      const hasFilters = state.search || state.category !== 'Semua' || state.condition !== 'all' || state.discountOnly || state.negoOnly || state.priceRange !== 'all';
+      document.getElementById('reset-filters-btn').classList.toggle('hidden', !hasFilters);
+      document.getElementById('reset-filters-mobile').classList.toggle('hidden', !hasFilters);
+    }
+
+    function renderHeroSpotlight() {
+      const picks = [state.books[0], state.books[2], state.books[11]].filter(Boolean);
+      const wrap = document.getElementById('hero-spotlight-grid');
+      wrap.innerHTML = picks.map(book => `
+        <button type="button" onclick="openDetailModal('${book.id}')" class="book-card book-stage text-left group space-y-2 focus:outline-none">
+          ${renderBookCoverSVG(book, true)}
+          <div>
+            <div class="text-xs font-semibold line-clamp-1 group-hover:underline">${escapeHtml(book.title)}</div>
+            <div class="text-xs font-bold tabular-nums text-[var(--muted-foreground)]">${formatRp(book.price)}</div>
+          </div>
+        </button>
+      `).join('');
+      document.getElementById('metric-total-books').textContent = state.books.length + '+';
+    }
+
+    function renderCatalog() {
+      renderCategoryTabs();
+      renderFilterControls();
+
+      const books = getFilteredBooks();
+      const countLabel = `${books.length} buku tersedia`;
+      document.getElementById('results-count').textContent = countLabel;
+      document.getElementById('results-count-mobile').textContent = countLabel;
+
+      const banner = document.getElementById('curator-banner');
+      if (state.curator) {
+        banner.classList.remove('hidden');
+        const moodMap = { sastra: 'Cerita Mendalam', growth: 'Upgrade Diri', bisnis: 'Karier & Bisnis', wawasan: 'Cakrawala Ilmu' };
+        document.getElementById('curator-banner-summary').textContent = `• ${moodMap[state.curator.mood]}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const grid = document.getElementById('books-grid');
+      const empty = document.getElementById('empty-state');
+
+      if (!books.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = books.map(book => {
+        const discount = getDiscountPct(book);
+        const isWished = state.wishlist.includes(book.id);
+        const match = state.curator ? scoreBookForCurator(book, state.curator) : null;
+
+        return `
+          <article class="book-card group bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-3.5 flex flex-col justify-between transition-colors hover:border-[var(--primary)]">
+            <div>
+              <div class="relative book-stage mb-3">
+                <button type="button" onclick="openDetailModal('${book.id}')" class="w-full block text-left focus:outline-none">
+                  ${renderBookCoverSVG(book)}
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleWishlist('${book.id}')"
+                  aria-label="${isWished ? 'Hapus dari wishlist' : 'Simpan ke wishlist'}"
+                  class="absolute top-2 right-2 w-8 h-8 rounded-full bg-[var(--card)] border border-[var(--border)] flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="${isWished ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" class="${isWished ? 'text-[var(--error)]' : 'text-[var(--foreground)]'}">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                  </svg>
+                </button>
+                ${discount >= 15 ? `
+                  <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] shadow-sm text-xs font-bold tabular-nums">
+                    -${discount}%
+                  </span>
+                ` : ''}
+                ${book.isUserListing ? `
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm text-xs font-semibold">
+                    Lapak Anda
+                  </span>
+                ` : ''}
+              </div>
+
+              ${match ? `
+                <div class="mb-2 px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs space-y-0.5">
+                  <div class="font-semibold text-[var(--success)] whitespace-nowrap">${match.score}% Cocok</div>
+                  <div class="text-[var(--muted-foreground)] leading-snug">${escapeHtml(match.reason)}</div>
+                </div>
+              ` : ''}
+
+              <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                <span class="text-xs px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)] font-medium">${escapeHtml(book.condition)}</span>
+                ${book.negotiable ? `<span class="text-xs px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">Tawar</span>` : ''}
+              </div>
+
+              <button type="button" onclick="openDetailModal('${book.id}')" class="text-left block w-full">
+                <h3 class="font-editorial font-bold text-sm sm:text-[15px] leading-snug line-clamp-2 group-hover:underline">${escapeHtml(book.title)}</h3>
+              </button>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">${escapeHtml(book.author)}</p>
+            </div>
+
+            <div class="pt-3 mt-3 border-t border-[var(--border)] space-y-2.5">
+              <div class="flex items-baseline justify-between gap-1 flex-wrap">
+                <div>
+                  <div class="text-sm sm:text-base font-bold tabular-nums">${formatRp(book.price)}</div>
+                  ${discount > 0 ? `<div class="text-xs text-[var(--muted-foreground)] line-through tabular-nums">${formatRp(book.retailPrice)}</div>` : ''}
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] flex items-center gap-1 tabular-nums">
+                  <span class="text-[var(--warning)]">&#9733;</span>
+                  <span>${book.rating.toFixed(1)}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                <span class="truncate">${escapeHtml(book.city)}</span>
+                <span class="shrink-0">${book.pages} hal</span>
+              </div>
+
+              <div class="grid grid-cols-5 gap-1.5">
+                <button type="button" onclick="openDetailModal('${book.id}', 'excerpt')" class="col-span-2 h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-xs font-medium transition-colors">
+                  Intip
+                </button>
+                <button type="button" onclick="addToCart('${book.id}')" class="col-span-3 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-xs font-semibold transition-opacity">
+                  + Keranjang
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // HEADER BADGES
+    // =====================================================================
+    function updateHeaderBadges() {
+      const totalItems = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-count-badge').textContent = totalItems;
+
+      const wishBadge = document.getElementById('wishlist-badge');
+      const count = state.wishlist.length;
+      wishBadge.textContent = count;
+      wishBadge.classList.toggle('hidden', count === 0);
+    }
+
+    // =====================================================================
+    // WISHLIST
+    // =====================================================================
+    function toggleWishlist(bookId) {
+      const idx = state.wishlist.indexOf(bookId);
+      if (idx >= 0) {
+        state.wishlist.splice(idx, 1);
+        showToast('Dihapus dari Wishlist');
+      } else {
+        state.wishlist.push(bookId);
+        showToast('Disimpan ke Wishlist', 'success');
+      }
+      persistState();
+      updateHeaderBadges();
+      renderCatalog();
+      if (state.activeDetailId === bookId) renderDetailModal();
+    }
+
+    // =====================================================================
+    // DETAIL MODAL + INTIP BAB 1 + TAWAR HARGA + ULASAN
+    // =====================================================================
+    function openDetailModal(bookId, initialTab = 'overview') {
+      state.activeDetailId = bookId;
+      state.detailTab = initialTab;
+      document.getElementById('detail-modal').classList.remove('hidden');
+      renderDetailModal();
+    }
+
+    function closeDetailModal() {
+      state.activeDetailId = null;
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function renderDetailModal() {
+      const book = state.books.find(b => b.id === state.activeDetailId);
+      if (!book) return;
+
+      const isWished = state.wishlist.includes(book.id);
+      const discount = getDiscountPct(book);
+
+      document.getElementById('detail-category-pill').textContent = book.category;
+      document.getElementById('detail-condition-pill').textContent = book.condition;
+      document.getElementById('detail-wishlist-label').textContent = isWished ? 'Tersimpan' : 'Simpan';
+      document.getElementById('detail-wishlist-btn').onclick = () => toggleWishlist(book.id);
+
+      const body = document.getElementById('detail-modal-body');
+      body.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <!-- Left: Cover & Quick Specs -->
+          <div class="md:col-span-4 space-y-4">
+            <div class="max-w-[220px] mx-auto w-full book-stage">
+              ${renderBookCoverSVG(book)}
+            </div>
+            <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs space-y-2">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Penjual</span><span class="font-semibold">${escapeHtml(book.seller)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Lokasi</span><span>${escapeHtml(book.city)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rating Toko</span><span>&#9733; ${book.sellerRating.toFixed(1)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ISBN</span><span class="font-mono">${escapeHtml(book.isbn)}</span></div>
+            </div>
+          </div>
+
+          <!-- Right: Title, Price, Action & Interactive Tabs -->
+          <div class="md:col-span-8 space-y-4 min-w-0">
+            <div>
+              <h2 id="detail-modal-title" class="font-editorial text-2xl sm:text-3xl font-bold leading-tight">${escapeHtml(book.title)}</h2>
+              <p class="text-sm text-[var(--muted-foreground)] mt-1">oleh <strong class="text-[var(--foreground)]">${escapeHtml(book.author)}</strong> &middot; ${escapeHtml(book.publisher)} (${book.year})</p>
+            </div>
+
+            <div class="flex flex-wrap items-baseline gap-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-2xl font-bold tabular-nums">${formatRp(book.price)}</div>
+              ${discount > 0 ? `
+                <div class="text-sm text-[var(--muted-foreground)] line-through tabular-nums">${formatRp(book.retailPrice)}</div>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--content)] text-[var(--success)]">Hemat ${discount}%</span>
+              ` : ''}
+              <div class="w-full flex flex-wrap gap-2 pt-2">
+                <button type="button" onclick="addToCart('${book.id}'); closeDetailModal(); openCartDrawer();" class="flex-1 min-w-[140px] h-10 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+                  Beli Sekarang
+                </button>
+                <button type="button" onclick="addToCart('${book.id}')" class="h-10 px-4 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-sm font-medium">
+                  + Keranjang
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Negotiation Box for Preloved/Collector Books -->
+            ${book.negotiable ? `
+              <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold">Tawar Harga Langsung dengan Penjual</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">Respon instan</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="nego-offer-input" type="number" step="1000" min="10000" max="${book.price - 1000}" value="${Math.round(book.price * 0.9 / 1000) * 1000}" class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                  <button type="button" onclick="submitNegotiation('${book.id}')" class="h-9 px-4 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90 shrink-0">
+                    Ajukan Tawaran
+                  </button>
+                </div>
+                <div id="nego-feedback" class="text-xs text-[var(--muted-foreground)]">Masukkan tawaran wajar untuk buku ${book.condition.toLowerCase()} ini.</div>
+              </div>
+            ` : ''}
+
+            <!-- Detail Sub-tabs -->
+            <div class="border-b border-[var(--border)] flex gap-5 overflow-x-auto no-scrollbar">
+              <button type="button" onclick="switchDetailTab('overview')" class="pb-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${state.detailTab === 'overview' ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">Ringkasan &amp; Kondisi</button>
+              <button type="button" onclick="switchDetailTab('excerpt')" class="pb-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${state.detailTab === 'excerpt' ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">Intip Bab 1</button>
+              <button type="button" onclick="switchDetailTab('reviews')" class="pb-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${state.detailTab === 'reviews' ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">Ulasan (${book.reviews?.length || 0})</button>
+            </div>
+
+            <div id="detail-tab-content">
+              ${renderDetailTabContent(book)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function switchDetailTab(tab) {
+      state.detailTab = tab;
+      renderDetailModal();
+    }
+
+    function adjustExcerptFont(delta) {
+      state.excerptFontSize = Math.min(20, Math.max(13, state.excerptFontSize + delta));
+      renderDetailModal();
+    }
+
+    function renderDetailTabContent(book) {
+      if (state.detailTab === 'excerpt') {
+        return `
+          <div class="p-4 sm:p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+              <span class="text-xs font-semibold text-[var(--muted-foreground)]">Pratinjau Kutipan — Bab 1</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="adjustExcerptFont(-1)" class="h-7 px-2 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-medium">A-</button>
+                <button type="button" onclick="adjustExcerptFont(1)" class="h-7 px-2 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-medium">A+</button>
+              </div>
+            </div>
+            <blockquote class="font-editorial leading-relaxed text-[var(--foreground)]" style="font-size: ${state.excerptFontSize}px;">
+              &ldquo;${escapeHtml(book.excerpt || book.synopsis)}&rdquo;
+            </blockquote>
+            <p class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)]">
+              Lanjutkan membaca seluruh ${book.pages} halaman dengan memesan buku ini.
+            </p>
+          </div>
+        `;
+      }
+
+      if (state.detailTab === 'reviews') {
+        const list = (book.reviews || []).map(r => `
+          <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold">${escapeHtml(r.user)}</span>
+              <span class="text-[var(--muted-foreground)]">${escapeHtml(r.date)}</span>
+            </div>
+            <div class="text-xs text-[var(--warning)]">${'&#9733;'.repeat(r.rating)}</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(r.text)}</p>
+          </div>
+        `).join('') || '<p class="text-xs text-[var(--muted-foreground)]">Belum ada ulasan. Jadilah yang pertama mengulas!</p>';
+
+        return `
+          <div class="space-y-3">
+            <div class="space-y-2">${list}</div>
+            <form onsubmit="submitBookReview(event, '${book.id}')" class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-semibold">Tulis Ulasan Singkat</div>
+              <div class="flex gap-2">
+                <input id="review-name" required type="text" placeholder="Nama Anda" class="w-1/3 h-8 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs" />
+                <select id="review-rating" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+                  <option value="5">5 Bintang</option>
+                  <option value="4">4 Bintang</option>
+                  <option value="3">3 Bintang</option>
+                </select>
+              </div>
+              <div class="flex gap-2">
+                <input id="review-text" required type="text" placeholder="Bagikan kesan tentang buku ini..." class="flex-1 h-8 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs" />
+                <button type="submit" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Kirim</button>
+              </div>
+            </form>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(book.synopsis)}</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Halaman</div>
+              <div class="font-semibold mt-0.5">${book.pages} hal</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Bahasa</div>
+              <div class="font-semibold mt-0.5">${escapeHtml(book.language || 'Indonesia')}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Terbit</div>
+              <div class="font-semibold mt-0.5">${book.year}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Stok</div>
+              <div class="font-semibold mt-0.5">${book.stock} eks</div>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold">Laporan Cek Fisik Aksara</div>
+            <ul class="space-y-1">
+              ${(book.conditionNotes || ['Kondisi telah diperiksa layak baca']).map(note => `
+                <li class="text-xs text-[var(--muted-foreground)] flex items-center gap-2">
+                  <span class="text-[var(--success)] font-bold">&#10003;</span>
+                  <span>${escapeHtml(note)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitNegotiation(bookId) {
+      const book = state.books.find(b => b.id === bookId);
+      const input = document.getElementById('nego-offer-input');
+      const feedback = document.getElementById('nego-feedback');
+      const offer = parseInt(input.value, 10);
+
+      if (!offer || offer <= 0) return;
+      if (offer >= book.price) {
+        feedback.innerHTML = `<span class="text-[var(--warning)]">Tawaran Anda sama/lebih tinggi dari harga jual. Klik langsung "Beli Sekarang".</span>`;
+        return;
+      }
+
+      const floor = book.minOffer || Math.round(book.price * 0.85);
+      if (offer >= floor) {
+        feedback.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-[var(--success)] font-medium">Deal! Penjual menyetujui harga <strong>${formatRp(offer)}</strong>.</span>
+            <button type="button" onclick="addToCart('${book.id}', ${offer}); closeDetailModal(); openCartDrawer();" class="px-3 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">
+              Ambil Harga Deal
+            </button>
+          </div>
+        `;
+      } else {
+        const counter = Math.round(((floor + book.price) / 2) / 1000) * 1000;
+        feedback.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-[var(--warning)]">Tawaran terlalu rendah. Penjual menawarkan balik <strong>${formatRp(counter)}</strong>.</span>
+            <button type="button" onclick="addToCart('${book.id}', ${counter}); closeDetailModal(); openCartDrawer();" class="px-3 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">
+              Setuju ${formatRp(counter)}
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function submitBookReview(e, bookId) {
+      e.preventDefault();
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      const user = document.getElementById('review-name').value.trim();
+      const rating = parseInt(document.getElementById('review-rating').value, 10);
+      const text = document.getElementById('review-text').value.trim();
+      if (!user || !text) return;
+
+      book.reviews = book.reviews || [];
+      book.reviews.unshift({ user, rating, text, date: 'Baru saja' });
+      book.reviewsCount = (book.reviewsCount || 0) + 1;
+      persistState();
+      renderDetailModal();
+      renderCatalog();
+      showToast('Ulasan berhasil ditambahkan!', 'success');
+    }
+
+    // =====================================================================
+    // CART & CHECKOUT ENGINE
+    // =====================================================================
+    function addToCart(bookId, customPrice = null) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      const existing = state.cart.find(item => item.bookId === bookId);
+      if (existing) {
+        existing.qty = Math.min(book.stock || 10, existing.qty + 1);
+        if (customPrice) existing.customPrice = customPrice;
+      } else {
+        state.cart.push({ bookId, qty: 1, customPrice });
+      }
+      persistState();
+      updateHeaderBadges();
+      showToast(`"${book.title}" masuk ke keranjang`, 'success');
+      if (!document.getElementById('cart-drawer').classList.contains('hidden')) {
+        renderCartDrawer();
+      }
+    }
+
+    function updateCartQty(bookId, delta) {
+      const idx = state.cart.findIndex(i => i.bookId === bookId);
+      if (idx < 0) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      persistState();
+      updateHeaderBadges();
+      renderCartDrawer();
+    }
+
+    function openCartDrawer() {
+      state.cartStep = 'items';
+      document.getElementById('cart-drawer').classList.remove('hidden');
+      renderCartDrawer();
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cart-drawer').classList.add('hidden');
+    }
+
+    function computeCartTotals() {
+      let subtotal = 0;
+      let totalQty = 0;
+      const enriched = state.cart.map(item => {
+        const book = state.books.find(b => b.id === item.bookId);
+        if (!book) return null;
+        const unitPrice = item.customPrice || book.price;
+        subtotal += unitPrice * item.qty;
+        totalQty += item.qty;
+        return { ...item, book, unitPrice };
+      }).filter(Boolean);
+
+      // Automatic 5% bundle discount when buying 2+ books
+      const bundleDiscount = totalQty >= 2 ? Math.round(subtotal * 0.05) : 0;
+
+      // Base shipping
+      const shippingBase = state.shippingMethod === 'sameday' ? 28000 : state.shippingMethod === 'pickup' ? 0 : 16000;
+      const qualifiesFreeShip = subtotal >= 150000;
+      let shippingCost = qualifiesFreeShip && state.shippingMethod === 'reguler' ? 0 : shippingBase;
+
+      let promoDiscount = 0;
+      if (state.appliedPromo) {
+        const promo = PROMO_CODES[state.appliedPromo];
+        if (promo?.type === 'percent') {
+          promoDiscount = Math.round((subtotal - bundleDiscount) * (promo.value / 100));
+        } else if (promo?.type === 'shipping') {
+          shippingCost = 0;
+        }
+      }
+
+      const grandTotal = Math.max(0, subtotal - bundleDiscount - promoDiscount + shippingCost);
+      return { enriched, subtotal, totalQty, bundleDiscount, promoDiscount, shippingCost, grandTotal, qualifiesFreeShip };
+    }
+
+    function applyPromoCode() {
+      const input = document.getElementById('promo-input');
+      const code = (input?.value || '').trim().toUpperCase();
+      if (!PROMO_CODES[code]) {
+        showToast('Kode tidak valid. Coba AKSARA10 atau ONGKIRFREE', 'error');
+        return;
+      }
+      state.appliedPromo = code;
+      showToast(`Promo ${code} berhasil diterapkan!`, 'success');
+      renderCartDrawer();
+    }
+
+    function renderCartDrawer() {
+      const totals = computeCartTotals();
+      document.getElementById('cart-subtitle').textContent = `${totals.totalQty} buku dipilih`;
+
+      const progWrap = document.getElementById('shipping-progress-wrap');
+      const progText = document.getElementById('shipping-progress-text');
+      const progBar = document.getElementById('shipping-progress-bar');
+
+      if (state.cartStep === 'success') {
+        progWrap.classList.add('hidden');
+      } else {
+        progWrap.classList.remove('hidden');
+        const remaining = Math.max(0, 150000 - totals.subtotal);
+        const pct = Math.min(100, Math.round((totals.subtotal / 150000) * 100));
+        progBar.style.width = pct + '%';
+        progText.innerHTML = remaining === 0
+          ? `<span class="text-[var(--success)] font-medium">Selamat! Pesananmu dapat Gratis Ongkir Reguler.</span>`
+          : `Tambah <strong>${formatRp(remaining)}</strong> lagi untuk Gratis Ongkir Reguler`;
+      }
+
+      const body = document.getElementById('cart-body');
+      const footer = document.getElementById('cart-footer');
+
+      if (state.cartStep === 'success' && state.lastOrder) {
+        const o = state.lastOrder;
+        body.innerHTML = `
+          <div class="py-8 text-center space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-full bg-[var(--content)] border border-[var(--success)] text-[var(--success)] flex items-center justify-center text-xl font-bold">&#10003;</div>
+            <h3 class="font-editorial text-xl font-bold">Pesanan Berhasil Dibuat!</h3>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-xs mx-auto">Nomor resi &amp; detail pesanan telah tersimpan di menu <strong>Rak Saya &rarr; Pesanan Saya</strong>.</p>
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] text-left text-xs space-y-1.5 mt-4">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ID Pesanan</span><span class="font-mono font-semibold">${o.id}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Penerima</span><span>${escapeHtml(o.buyerName)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Pembayaran</span><span>${escapeHtml(o.payment)}</span></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Total Bayar</span><span class="font-bold tabular-nums">${formatRp(o.total)}</span></div>
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `
+          <button type="button" onclick="closeCartDrawer(); openShelfModal('orders');" class="w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold">
+            Lacak di Pesanan Saya
+          </button>
+        `;
+        return;
+      }
+
+      if (!totals.enriched.length) {
+        body.innerHTML = `
+          <div class="py-16 text-center space-y-2">
+            <p class="text-sm font-semibold">Keranjang masih kosong</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Tambahkan 2+ buku sekaligus untuk hemat diskon paket otomatis 5%.</p>
+          </div>
+        `;
+        footer.innerHTML = `
+          <button type="button" onclick="closeCartDrawer()" class="w-full h-10 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-semibold">
+            Jelajahi Buku
+          </button>
+        `;
+        return;
+      }
+
+      if (state.cartStep === 'checkout') {
+        body.innerHTML = `
+          <form id="checkout-form" class="space-y-4">
+            <button type="button" onclick="state.cartStep='items'; renderCartDrawer();" class="text-xs text-[var(--link)] hover:underline">&larr; Kembali ke Keranjang</button>
+            <div class="space-y-2.5">
+              <div class="text-xs font-semibold">Alamat Pengiriman</div>
+              <input id="co-name" required type="text" placeholder="Nama lengkap penerima" value="Rina Kusuma" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm" />
+              <textarea id="co-address" required rows="2" placeholder="Alamat lengkap, kecamatan, kode pos" class="w-full p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm">Jl. Kemang Raya No. 18, Jakarta Selatan 12730</textarea>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-semibold">Pilih Pengiriman</div>
+              <div class="space-y-1.5 text-xs">
+                ${[
+                  { id: 'reguler', label: 'Reguler Hemat (2–3 hari)', cost: totals.qualifiesFreeShip ? 'Gratis' : 'Rp 16.000' },
+                  { id: 'sameday', label: 'Same Day Instan (Hari ini)', cost: 'Rp 28.000' },
+                  { id: 'pickup', label: 'Ambil di Titik Aksara', cost: 'Gratis' }
+                ].map(opt => `
+                  <label class="flex items-center justify-between p-2.5 rounded-lg border cursor-pointer ${state.shippingMethod === opt.id ? 'border-[var(--primary)] bg-[var(--card)]' : 'border-[var(--border)]'}">
+                    <span class="flex items-center gap-2">
+                      <input type="radio" name="shipping" value="${opt.id}" ${state.shippingMethod === opt.id ? 'checked' : ''} onchange="state.shippingMethod=this.value; renderCartDrawer();" class="accent-[var(--primary)]" />
+                      <span>${opt.label}</span>
+                    </span>
+                    <span class="font-semibold tabular-nums">${opt.cost}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-semibold">Metode Pembayaran</div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                ${['QRIS Instan', 'Virtual Account', 'GoPay / OVO', 'COD Bayar di Tempat'].map(pm => `
+                  <button type="button" onclick="state.paymentMethod='${pm}'; renderCartDrawer();" class="p-2.5 rounded-lg border text-left font-medium ${state.paymentMethod === pm ? 'border-[var(--primary)] bg-[var(--card)]' : 'border-[var(--border)] text-[var(--muted-foreground)]'}">
+                    ${pm}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </form>
+        `;
+
+        footer.innerHTML = `
+          <div class="space-y-1 text-xs">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Subtotal (${totals.totalQty} buku)</span><span class="tabular-nums">${formatRp(totals.subtotal)}</span></div>
+            ${totals.bundleDiscount > 0 ? `<div class="flex justify-between text-[var(--success)]"><span>Diskon Paket 2+ Buku (5%)</span><span class="tabular-nums">-${formatRp(totals.bundleDiscount)}</span></div>` : ''}
+            ${totals.promoDiscount > 0 ? `<div class="flex justify-between text-[var(--success)]"><span>Promo ${state.appliedPromo}</span><span class="tabular-nums">-${formatRp(totals.promoDiscount)}</span></div>` : ''}
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Ongkos Kirim</span><span class="tabular-nums">${totals.shippingCost === 0 ? 'Gratis' : formatRp(totals.shippingCost)}</span></div>
+            <div class="flex justify-between text-sm font-bold pt-2 border-t border-[var(--border)]"><span>Total Pembayaran</span><span class="tabular-nums">${formatRp(totals.grandTotal)}</span></div>
+          </div>
+          <button type="button" onclick="completeCheckout()" class="w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+            Bayar Sekarang &middot; ${formatRp(totals.grandTotal)}
+          </button>
+        `;
+        return;
+      }
+
+      // Items Step
+      body.innerHTML = `
+        <div class="space-y-3">
+          ${totals.enriched.map(item => `
+            <div class="flex gap-3 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+              <div class="w-14 shrink-0">${renderBookCoverSVG(item.book, true)}</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-editorial font-bold text-sm leading-snug line-clamp-1">${escapeHtml(item.book.title)}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(item.book.condition)}${item.customPrice ? ' &middot; Harga Deal' : ''}</div>
+                <div class="flex items-center justify-between mt-2">
+                  <span class="text-sm font-bold tabular-nums">${formatRp(item.unitPrice)}</span>
+                  <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                    <button type="button" onclick="updateCartQty('${item.bookId}', -1)" class="w-7 h-7 text-xs font-bold hover:bg-[var(--content)]">&minus;</button>
+                    <span class="w-7 text-center text-xs font-semibold tabular-nums">${item.qty}</span>
+                    <button type="button" onclick="updateCartQty('${item.bookId}', 1)" class="w-7 h-7 text-xs font-bold hover:bg-[var(--content)]">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+          <label for="promo-input" class="text-xs font-semibold block">Kode Promo</label>
+          <div class="flex gap-2">
+            <input id="promo-input" type="text" placeholder="AKSARA10 / ONGKIRFREE" value="${state.appliedPromo || ''}" class="flex-1 h-8 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs uppercase font-mono" />
+            <button type="button" onclick="applyPromoCode()" class="h-8 px-3 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">Pakai</button>
+          </div>
+        </div>
+      `;
+
+      footer.innerHTML = `
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>Subtotal</span><span class="tabular-nums">${formatRp(totals.subtotal)}</span></div>
+          ${totals.bundleDiscount > 0 ? `<div class="flex justify-between text-[var(--success)]"><span>Diskon Paket 2+ Buku (5%)</span><span class="tabular-nums">-${formatRp(totals.bundleDiscount)}</span></div>` : ''}
+          ${totals.promoDiscount > 0 ? `<div class="flex justify-between text-[var(--success)]"><span>Promo ${state.appliedPromo}</span><span class="tabular-nums">-${formatRp(totals.promoDiscount)}</span></div>` : ''}
+          <div class="flex justify-between text-sm font-bold pt-2 border-t border-[var(--border)]"><span>Estimasi Total</span><span class="tabular-nums">${formatRp(totals.grandTotal)}</span></div>
+        </div>
+        <button type="button" onclick="state.cartStep='checkout'; renderCartDrawer();" class="w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+          Lanjut ke Checkout
+        </button>
+      `;
+    }
+
+    function completeCheckout() {
+      const name = document.getElementById('co-name')?.value?.trim() || 'Pembeli Aksara';
+      const address = document.getElementById('co-address')?.value?.trim() || 'Indonesia';
+      const totals = computeCartTotals();
+      if (!totals.enriched.length) return;
+
+      const order = {
+        id: 'AKS-' + Math.floor(100000 + Math.random() * 900000),
+        date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+        buyerName: name,
+        address,
+        payment: state.paymentMethod,
+        shipping: state.shippingMethod,
+        status: 'Dikemas Penjual',
+        total: totals.grandTotal,
+        items: totals.enriched.map(i => ({ title: i.book.title, qty: i.qty, price: i.unitPrice }))
+      };
+
+      state.orders.unshift(order);
+      state.lastOrder = order;
+      state.cart = [];
+      state.appliedPromo = null;
+      state.cartStep = 'success';
+      persistState();
+      updateHeaderBadges();
+      renderCartDrawer();
+      showToast(`Pesanan ${order.id} berhasil dibuat!`, 'success');
+    }
+
+    // =====================================================================
+    // SELL A BOOK MODAL (AUTO-ISBN + SMART ESTIMATOR + LIVE PREVIEW)
+    // =====================================================================
+    function openSellModal() {
+      document.getElementById('sell-modal').classList.remove('hidden');
+      renderSellPalettePicker();
+      updateSellEstimator();
+      updateSellPreview();
+    }
+
+    function closeSellModal() {
+      document.getElementById('sell-modal').classList.add('hidden');
+    }
+
+    function renderSellPalettePicker() {
+      const wrap = document.getElementById('sell-palette-picker');
+      wrap.innerHTML = COVER_PALETTES.slice(0, 7).map(p => `
+        <button
+          type="button"
+          onclick="state.sellPaletteId='${p.id}'; renderSellPalettePicker(); updateSellPreview();"
+          aria-label="Pilih warna ${p.id}"
+          class="w-6 h-6 rounded-full border-2 transition-transform ${state.sellPaletteId === p.id ? 'border-[var(--foreground)] scale-110' : 'border-transparent'}"
+          style="background:${p.bg};"
+        ></button>
+      `).join('');
+    }
+
+    function updateSellEstimator() {
+      const condSelect = document.getElementById('sell-condition');
+      const ratio = parseFloat(condSelect.options[condSelect.selectedIndex].dataset.ratio || '0.65');
+      const retail = parseInt(document.getElementById('sell-retail-price').value, 10) || 100000;
+      const suggested = Math.round((retail * ratio) / 1000) * 1000;
+      document.getElementById('sell-suggested-price').textContent = formatRp(suggested);
+      document.getElementById('apply-suggested-price').onclick = () => {
+        document.getElementById('sell-price').value = suggested;
+        updateSellPreview();
+      };
+
+      const sellPrice = parseInt(document.getElementById('sell-price').value, 10) || 0;
+      const net = Math.round(sellPrice * 0.97);
+      document.getElementById('sell-net-payout').textContent = formatRp(net);
+    }
+
+    function updateSellPreview() {
+      const title = document.getElementById('sell-title').value.trim() || 'Judul Buku Anda';
+      const author = document.getElementById('sell-author').value.trim() || 'Nama Penulis';
+      const category = document.getElementById('sell-category').value;
+      const price = parseInt(document.getElementById('sell-price').value, 10) || 0;
+      const retail = parseInt(document.getElementById('sell-retail-price').value, 10) || 0;
+      const palette = COVER_PALETTES.find(p => p.id === state.sellPaletteId) || COVER_PALETTES[2];
+
+      document.getElementById('sell-live-preview').innerHTML = renderBookCoverSVG({ title, author, category, palette });
+      document.getElementById('preview-title-text').textContent = title;
+      document.getElementById('preview-author-text').textContent = author;
+      document.getElementById('preview-price-text').textContent = formatRp(price);
+      document.getElementById('preview-retail-text').textContent = retail > price ? formatRp(retail) : '';
+      updateSellEstimator();
+    }
+
+    function lookupISBN(isbnValue) {
+      const clean = String(isbnValue || '').replace(/[^0-9]/g, '');
+      const found = ISBN_PRESETS[clean];
+      if (found) {
+        document.getElementById('sell-isbn').value = clean;
+        document.getElementById('sell-title').value = found.title;
+        document.getElementById('sell-author').value = found.author;
+        document.getElementById('sell-category').value = found.category;
+        document.getElementById('sell-pages').value = found.pages;
+        document.getElementById('sell-retail-price').value = found.retailPrice;
+        document.getElementById('sell-synopsis').value = found.synopsis;
+        state.sellPaletteId = found.paletteId;
+        const suggested = Math.round((found.retailPrice * 0.65) / 1000) * 1000;
+        document.getElementById('sell-price').value = suggested;
+        renderSellPalettePicker();
+        updateSellPreview();
+        showToast(`Metadata ISBN "${found.title}" otomatis terisi!`, 'success');
+      } else {
+        showToast('ISBN tidak ada di preset demo — silakan isi manual atau klik tombol pindai cepat.');
+      }
+    }
+
+    // =====================================================================
+    // CURATOR MODAL
+    // =====================================================================
+    const tempCurator = { mood: 'sastra', length: 'medium', budget: 'menengah' };
+
+    function openCuratorModal() {
+      if (state.curator) Object.assign(tempCurator, state.curator);
+      document.getElementById('curator-modal').classList.remove('hidden');
+      syncCuratorButtons();
+    }
+
+    function closeCuratorModal() {
+      document.getElementById('curator-modal').classList.add('hidden');
+    }
+
+    function syncCuratorButtons() {
+      document.querySelectorAll('#curator-mood-options .curator-opt').forEach(btn => {
+        const active = btn.dataset.mood === tempCurator.mood;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--content)]', active);
+      });
+      document.querySelectorAll('#curator-length-options .curator-opt').forEach(btn => {
+        const active = btn.dataset.length === tempCurator.length;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--content)]', active);
+      });
+      document.querySelectorAll('#curator-budget-options .curator-opt').forEach(btn => {
+        const active = btn.dataset.budget === tempCurator.budget;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--content)]', active);
+      });
+    }
+
+    // =====================================================================
+    // RAK SAYA MODAL (WISHLIST, LAPAK SAYA, PESANAN SAYA)
+    // =====================================================================
+    function openShelfModal(tab = 'wishlist') {
+      state.shelfTab = tab;
+      document.getElementById('shelf-modal').classList.remove('hidden');
+      renderShelfModal();
+    }
+
+    function closeShelfModal() {
+      document.getElementById('shelf-modal').classList.add('hidden');
+    }
+
+    function deleteUserListing(bookId) {
+      state.books = state.books.filter(b => b.id !== bookId);
+      state.cart = state.cart.filter(i => i.bookId !== bookId);
+      state.wishlist = state.wishlist.filter(id => id !== bookId);
+      persistState();
+      updateHeaderBadges();
+      renderCatalog();
+      renderHeroSpotlight();
+      renderShelfModal();
+      showToast('Buku dihapus dari Lapak Anda');
+    }
+
+    function renderShelfModal() {
+      document.querySelectorAll('.shelf-tab').forEach(btn => {
+        const active = btn.dataset.shelfTab === state.shelfTab;
+        btn.className = `shelf-tab pb-2.5 px-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+          active ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'
+        }`;
+      });
+
+      const body = document.getElementById('shelf-modal-body');
+
+      if (state.shelfTab === 'wishlist') {
+        const items = state.books.filter(b => state.wishlist.includes(b.id));
+        if (!items.length) {
+          body.innerHTML = '<div class="py-12 text-center text-xs text-[var(--muted-foreground)]">Belum ada buku di Wishlist. Klik ikon hati pada buku favoritmu.</div>';
+          return;
+        }
+        body.innerHTML = items.map(b => `
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <div class="w-12 shrink-0">${renderBookCoverSVG(b, true)}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-editorial font-bold text-sm truncate">${escapeHtml(b.title)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(b.author)} &middot; ${formatRp(b.price)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="addToCart('${b.id}')" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">+ Keranjang</button>
+              <button type="button" onclick="toggleWishlist('${b.id}'); renderShelfModal();" class="h-8 px-2.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)]">Hapus</button>
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (state.shelfTab === 'listings') {
+        const mine = state.books.filter(b => b.isUserListing);
+        if (!mine.length) {
+          body.innerHTML = `
+            <div class="py-12 text-center space-y-3">
+              <p class="text-xs text-[var(--muted-foreground)]">Anda belum menayangkan buku untuk dijual.</p>
+              <button type="button" onclick="closeShelfModal(); openSellModal();" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Jual Buku Pertama Anda</button>
+            </div>
+          `;
+          return;
+        }
+        body.innerHTML = mine.map(b => `
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <div class="w-12 shrink-0">${renderBookCoverSVG(b, true)}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-editorial font-bold text-sm truncate">${escapeHtml(b.title)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(b.condition)} &middot; ${formatRp(b.price)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="closeShelfModal(); openDetailModal('${b.id}');" class="h-8 px-3 rounded-lg border border-[var(--border)] text-xs font-medium">Lihat</button>
+              <button type="button" onclick="deleteUserListing('${b.id}')" class="h-8 px-2.5 rounded-lg border border-[var(--border)] text-xs text-[var(--error)]">Tarik</button>
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      // Orders tab
+      if (!state.orders.length) {
+        body.innerHTML = '<div class="py-12 text-center text-xs text-[var(--muted-foreground)]">Belum ada riwayat pesanan. Pesanan yang selesai checkout akan muncul di sini.</div>';
+        return;
+      }
+      body.innerHTML = state.orders.map(o => `
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-mono font-bold text-sm">${o.id}</span>
+              <span class="text-[var(--muted-foreground)] ml-2">${o.date}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-semibold text-[var(--success)]">${o.status}</span>
+          </div>
+          <div class="text-[var(--muted-foreground)]">
+            ${o.items.map(i => `${escapeHtml(i.title)} (&times;${i.qty})`).join(', ')}
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+            <span class="text-[var(--muted-foreground)]">${escapeHtml(o.payment)} &middot; ${escapeHtml(o.buyerName)}</span>
+            <span class="font-bold text-sm tabular-nums">${formatRp(o.total)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =====================================================================
+    // EVENT BINDINGS & INIT
+    // =====================================================================
+    function resetAllFilters() {
+      state.search = '';
+      state.category = 'Semua';
+      state.condition = 'all';
+      state.discountOnly = false;
+      state.negoOnly = false;
+      state.priceRange = 'all';
+      state.curator = null;
+      document.getElementById('search-input-desktop').value = '';
+      document.getElementById('search-input-mobile').value = '';
+      document.getElementById('price-filter-select').value = 'all';
+      renderCatalog();
+    }
+
+    function init() {
+      // Search inputs
+      const onSearch = (val) => {
+        state.search = val;
+        document.getElementById('search-input-desktop').value = val;
+        document.getElementById('search-input-mobile').value = val;
+        renderCatalog();
+      };
+      document.getElementById('search-input-desktop').addEventListener('input', e => onSearch(e.target.value));
+      document.getElementById('search-input-mobile').addEventListener('input', e => onSearch(e.target.value));
+
+      // Keyboard shortcut '/' for search and 'Escape' to close modals
+      document.addEventListener('keydown', e => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          document.getElementById('search-input-desktop').focus();
+        } else if (e.key === 'Escape') {
+          closeDetailModal();
+          closeSellModal();
+          closeCuratorModal();
+          closeShelfModal();
+          closeCartDrawer();
+        }
+      });
+
+      // Category tabs
+      document.getElementById('category-tabs').addEventListener('click', e => {
+        const btn = e.target.closest('.cat-tab');
+        if (!btn) return;
+        state.category = btn.dataset.category;
+        renderCatalog();
+      });
+
+      // Condition group
+      document.getElementById('condition-filter-group').addEventListener('click', e => {
+        const btn = e.target.closest('.cond-btn');
+        if (!btn) return;
+        state.condition = btn.dataset.condition;
+        renderCatalog();
+      });
+
+      document.getElementById('discount-toggle-btn').addEventListener('click', () => {
+        state.discountOnly = !state.discountOnly;
+        renderCatalog();
+      });
+      document.getElementById('nego-toggle-btn').addEventListener('click', () => {
+        state.negoOnly = !state.negoOnly;
+        renderCatalog();
+      });
+      document.getElementById('price-filter-select').addEventListener('change', e => {
+        state.priceRange = e.target.value;
+        renderCatalog();
+      });
+      document.getElementById('sort-select').addEventListener('change', e => {
+        state.sort = e.target.value;
+        state.curator = null;
+        renderCatalog();
+      });
+
+      // Mobile filter toggle
+      document.getElementById('mobile-filter-toggle').addEventListener('click', () => {
+        const bar = document.getElementById('filter-bar');
+        bar.classList.toggle('hidden');
+        bar.classList.toggle('flex');
+      });
+
+      // Resets & Nav
+      document.getElementById('reset-filters-btn').addEventListener('click', resetAllFilters);
+      document.getElementById('reset-filters-mobile').addEventListener('click', resetAllFilters);
+      document.getElementById('empty-reset-btn').addEventListener('click', resetAllFilters);
+      document.getElementById('brand-home-btn').addEventListener('click', () => {
+        resetAllFilters();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('hero-explore-btn').addEventListener('click', () => {
+        document.getElementById('catalog-section').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Modal open/close
+      document.getElementById('open-sell-btn').addEventListener('click', openSellModal);
+      document.getElementById('hero-sell-btn').addEventListener('click', openSellModal);
+      document.getElementById('close-sell-modal').addEventListener('click', closeSellModal);
+
+      document.getElementById('open-curator-btn').addEventListener('click', openCuratorModal);
+      document.getElementById('hero-curator-btn').addEventListener('click', openCuratorModal);
+      document.getElementById('edit-curator-btn').addEventListener('click', openCuratorModal);
+      document.getElementById('close-curator-modal').addEventListener('click', closeCuratorModal);
+      document.getElementById('clear-curator-btn').addEventListener('click', () => {
+        state.curator = null;
+        renderCatalog();
+      });
+
+      document.getElementById('open-shelf-btn').addEventListener('click', () => openShelfModal('wishlist'));
+      document.getElementById('close-shelf-modal').addEventListener('click', closeShelfModal);
+      document.querySelectorAll('.shelf-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.shelfTab = btn.dataset.shelfTab;
+          renderShelfModal();
+        });
+      });
+
+      document.getElementById('open-cart-btn').addEventListener('click', openCartDrawer);
+      document.getElementById('close-cart-drawer').addEventListener('click', closeCartDrawer);
+      document.getElementById('cart-backdrop').addEventListener('click', closeCartDrawer);
+      document.getElementById('close-detail-modal').addEventListener('click', closeDetailModal);
+
+      // Curator options
+      document.querySelectorAll('#curator-mood-options .curator-opt').forEach(btn => {
+        btn.addEventListener('click', () => { tempCurator.mood = btn.dataset.mood; syncCuratorButtons(); });
+      });
+      document.querySelectorAll('#curator-length-options .curator-opt').forEach(btn => {
+        btn.addEventListener('click', () => { tempCurator.length = btn.dataset.length; syncCuratorButtons(); });
+      });
+      document.querySelectorAll('#curator-budget-options .curator-opt').forEach(btn => {
+        btn.addEventListener('click', () => { tempCurator.budget = btn.dataset.budget; syncCuratorButtons(); });
+      });
+      document.getElementById('apply-curator-btn').addEventListener('click', () => {
+        state.curator = { ...tempCurator };
+        closeCuratorModal();
+        renderCatalog();
+        document.getElementById('catalog-section').scrollIntoView({ behavior: 'smooth' });
+        showToast('Kurator Pintar menampilkan buku paling cocok untukmu!', 'success');
+      });
+
+      // Sell form interactions
+      document.getElementById('lookup-isbn-btn').addEventListener('click', () => {
+        lookupISBN(document.getElementById('sell-isbn').value);
+      });
+      document.querySelectorAll('.isbn-preset').forEach(btn => {
+        btn.addEventListener('click', () => lookupISBN(btn.dataset.presetIsbn));
+      });
+      ['sell-title', 'sell-author', 'sell-category', 'sell-condition', 'sell-retail-price', 'sell-price'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateSellPreview);
+        document.getElementById(id).addEventListener('change', updateSellPreview);
+      });
+
+      document.getElementById('sell-book-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const title = document.getElementById('sell-title').value.trim();
+        const author = document.getElementById('sell-author').value.trim();
+        const category = document.getElementById('sell-category').value;
+        const condition = document.getElementById('sell-condition').value;
+        const pages = parseInt(document.getElementById('sell-pages').value, 10) || 280;
+        const city = document.getElementById('sell-city').value.trim() || 'Jakarta';
+        const retailPrice = parseInt(document.getElementById('sell-retail-price').value, 10) || 100000;
+        const price = parseInt(document.getElementById('sell-price').value, 10) || 65000;
+        const negotiable = document.getElementById('sell-negotiable').checked;
+        const isbn = document.getElementById('sell-isbn').value.trim() || ('978602' + Math.floor(1000000 + Math.random() * 9000000));
+        const synopsis = document.getElementById('sell-synopsis').value.trim() || `Buku ${title} karya ${author} dalam kondisi ${condition.toLowerCase()}, siap dikirim dengan kemasan aman.`;
+        const palette = COVER_PALETTES.find(p => p.id === state.sellPaletteId) || COVER_PALETTES[2];
+
+        const newBook = {
+          id: 'usr-' + Date.now(),
+          title,
+          author,
+          category,
+          condition,
+          price,
+          retailPrice,
+          rating: 5.0,
+          reviewsCount: 1,
+          pages,
+          year: new Date().getFullYear(),
+          publisher: 'Koleksi Penjual Aksara',
+          isbn,
+          language: 'Indonesia',
+          city,
+          seller: 'Lapak Anda',
+          sellerRating: 5.0,
+          negotiable,
+          minOffer: Math.round(price * 0.88 / 1000) * 1000,
+          stock: 1,
+          palette,
+          moods: ['sastra', 'growth'],
+          conditionNotes: [`Kondisi: ${condition}`, 'Ditayangkan langsung oleh penjual', 'Siap kirim dari ' + city],
+          synopsis,
+          excerpt: synopsis,
+          reviews: [],
+          isUserListing: true,
+          createdAt: Date.now()
+        };
+
+        state.books.unshift(newBook);
+        persistState();
+        closeSellModal();
+        document.getElementById('sell-book-form').reset();
+        state.sort = 'newest';
+        document.getElementById('sort-select').value = 'newest';
+        resetAllFilters();
+        renderHeroSpotlight();
+        document.getElementById('catalog-section').scrollIntoView({ behavior: 'smooth' });
+        showToast(`"${title}" berhasil tayang di urutan teratas katalog!`, 'success');
+      });
+
+      // Initial render
+      renderHeroSpotlight();
+      renderCatalog();
+      updateHeaderBadges();
+    }
+
+    init();
+  </script>
+</body>
+</html>
