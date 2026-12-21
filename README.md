@@ -10,16 +10,14 @@ Website jual beli buku baru, preloved mulus, dan edisi kolektor dalam satu halam
 - **Jual Buku 30 Detik**: Deteksi cepat ISBN-13, estimator saran harga pasar + estimasi terima bersih penjual, pratinjau sampul langsung, dan publikasi langsung ke katalog.
 - **Keranjang, Voucher & Checkout**: Diskon paket 5% untuk pembelian 2+ buku, progres gratis ongkir (≥ Rp 150.000), kode promo (`AKSARA10`, `ONGKIRFREE`), serta penyimpanan Wishlist, Lapak Saya, dan riwayat Pesanan di `localStorage`.
 
-## Auto-Deploy ke `https://tokobukusahabatnabi.web-id.id/` via SSH
+## Auto-Deploy via GitHub Pages
 
-Workflow GitHub Actions sudah tersedia di [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) dan akan berjalan otomatis setiap kali ada `push` ke branch `main` (atau dijalankan manual dari tab **Actions**).
+Setiap perubahan yang di-*push* ke branch `main` akan otomatis di-deploy ke **GitHub Pages** melalui [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) dengan custom domain [`https://tokobukusahabatnabi.web-id.id/`](https://tokobukusahabatnabi.web-id.id/).
 
-Tambahkan **Repository Secrets** berikut di GitHub (**Settings → Secrets and variables → Actions → New repository secret**):
+### Pengaturan DNS di Cloudflare (domain `web-id.id`)
 
-| Secret | Wajib | Keterangan / Contoh |
-| --- | --- | --- |
-| `SSH_HOST` | Ya | IP server atau hostname SSH (mis. `123.45.67.89` atau `ssh.serveranda.com` — jangan pakai domain yang di-proxy orange-cloud Cloudflare) |
-| `SSH_USER` | Ya | Username SSH server (mis. `root`, `ubuntu`, atau username cPanel) |
-| `SSH_PRIVATE_KEY` | Ya | Isi lengkap SSH private key (`-----BEGIN OPENSSH PRIVATE KEY----- ...`) yang pasangan public key-nya sudah ada di `~/.ssh/authorized_keys` server |
-| `SSH_TARGET_DIR` | Ya | Path folder web root di server (mis. `/var/www/tokobukusahabatnabi` atau `/home/user/public_html`) |
-| `SSH_PORT` | Opsional | Port SSH jika bukan default `22` (mis. `2222` atau `65002`) |
+Tambahkan 1 record **CNAME** pada panel DNS Cloudflare:
+
+| Type | Name | Target | Proxy status |
+| --- | --- | --- | --- |
+| `CNAME` | `tokobukusahabatnabi` | `reeennnooo.github.io` | DNS only (disarankan saat verifikasi SSL awal) |

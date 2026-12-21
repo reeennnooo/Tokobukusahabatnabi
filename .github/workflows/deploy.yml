@@ -1,4 +1,4 @@
-name: Auto Deploy via SSH
+name: Deploy to GitHub Pages
 
 on:
   push:
@@ -6,80 +6,40 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: deploy-tokobukusahabatnabi
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy to tokobukusahabatnabi.web-id.id
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate required SSH secrets
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
+      - name: Prepare static site
         run: |
-          missing=0
-          for var in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_TARGET_DIR; do
-            if [ -z "${!var}" ]; then
-              echo "::error::Missing required GitHub Secret: $var"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Tambahkan secrets di: Settings -> Secrets and variables -> Actions -> New repository secret"
-            exit 1
-          fi
+          mkdir -p _site
+          cp index.html _site/
+          cp CNAME _site/
+          cp .nojekyll _site/
 
-      - name: Prepare deploy files
-        run: |
-          mkdir -p _deploy
-          rsync -av \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            --exclude='_deploy/' \
-            --exclude='README.md' \
-            ./ _deploy/
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
-      - name: Setup SSH agent and known hosts
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-        run: |
-          PORT="${SSH_PORT:-22}"
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
 
-      - name: Sync files to server over SSH
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
-        run: |
-          PORT="${SSH_PORT:-22}"
-          SSH_OPTS="-i ~/.ssh/id_deploy -p $PORT -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
-
-          # Ensure target directory exists
-          ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${SSH_TARGET_DIR}'"
-
-          # Prefer rsync if available on remote host, fallback to scp
-          if ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "command -v rsync >/dev/null 2>&1"; then
-            rsync -avz --delete \
-              -e "ssh $SSH_OPTS" \
-              _deploy/ "${SSH_USER}@${SSH_HOST}:${SSH_TARGET_DIR%/}/"
-          else
-            scp -i ~/.ssh/id_deploy -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -r \
-              _deploy/* "${SSH_USER}@${SSH_HOST}:${SSH_TARGET_DIR%/}/"
-          fi
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
