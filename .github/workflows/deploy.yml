@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Auto Deploy via SSH (cPanel / LiteSpeed)
 
 on:
   push:
@@ -6,40 +6,106 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: deploy-tokobukusahabatnabi
+  cancel-in-progress: true
 
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    name: Deploy to tokobukusahabatnabi.web-id.id
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Prepare static site
+      - name: Validate required SSH secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
         run: |
-          mkdir -p _site
-          cp index.html _site/
-          cp CNAME _site/
-          cp .nojekyll _site/
+          missing=0
+          for var in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_TARGET_DIR; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret: $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Tambahkan secrets di: Settings -> Secrets and variables -> Actions -> New repository secret"
+            exit 1
+          fi
+          if [ "$SSH_HOST" = "tokobukusahabatnabi.web-id.id" ]; then
+            echo "::warning::SSH_HOST mengarah ke domain yang di-proxy Cloudflare. Gunakan IP server atau hostname cPanel langsung agar koneksi SSH tidak diblokir."
+          fi
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - name: Prepare deploy files
+        run: |
+          mkdir -p _deploy
+          rsync -av \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='_deploy/' \
+            --exclude='README.md' \
+            --exclude='CNAME' \
+            --exclude='.nojekyll' \
+            ./ _deploy/
+          find _deploy -type d -exec chmod 755 {} +
+          find _deploy -type f -exec chmod 644 {} +
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
+      - name: Setup SSH key and known hosts
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Test SSH connection
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          ssh -i ~/.ssh/id_deploy -p "$PORT" \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=accept-new \
+            "${SSH_USER}@${SSH_HOST}" "echo 'SSH connection OK'"
+
+      - name: Sync files to cPanel / LiteSpeed over SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_TARGET_DIR: ${{ secrets.SSH_TARGET_DIR }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          TARGET_DIR="${SSH_TARGET_DIR%/}"
+          SSH_OPTS="-i ~/.ssh/id_deploy -p $PORT -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new"
+
+          # Ensure target directory exists
+          ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${TARGET_DIR}'"
+
+          # Prefer rsync (protecting cPanel/LiteSpeed system files), fallback to scp
+          if ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "command -v rsync >/dev/null 2>&1"; then
+            rsync -avz --delete \
+              --exclude='.well-known/' \
+              --exclude='.htaccess' \
+              --exclude='cgi-bin/' \
+              --exclude='error_log' \
+              --exclude='.cpanel/' \
+              -e "ssh $SSH_OPTS" \
+              _deploy/ "${SSH_USER}@${SSH_HOST}:${TARGET_DIR}/"
+          else
+            scp -i ~/.ssh/id_deploy -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -r \
+              _deploy/. "${SSH_USER}@${SSH_HOST}:${TARGET_DIR}/"
+          fi
