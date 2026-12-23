@@ -103,6 +103,7 @@ jobs:
               --exclude='cgi-bin/' \
               --exclude='error_log' \
               --exclude='.cpanel/' \
+              --exclude='sakinah-api/' \
               -e "ssh $SSH_OPTS" \
               _deploy/ "${SSH_USER}@${SSH_HOST}:${TARGET_DIR}/"
           else
