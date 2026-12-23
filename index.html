@@ -155,14 +155,28 @@
 
       <!-- Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="open-curator-btn" type="button" class="h-9 px-3 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 text-xs font-medium inline-flex items-center gap-1.5 transition-opacity" title="Kurator Buku Pintar">
+        <button id="open-curator-btn" type="button" class="h-9 px-2.5 sm:px-3 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 text-xs font-medium inline-flex items-center gap-1.5 transition-opacity" title="Kurator Buku Pintar">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
           </svg>
-          <span class="hidden sm:inline">Kurator Pintar</span>
+          <span class="hidden lg:inline">Kurator</span>
         </button>
 
-        <button id="open-sell-btn" type="button" class="h-9 px-3 sm:px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-opacity">
+        <button id="open-auth-btn" type="button" class="h-9 px-2.5 sm:px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] text-xs font-medium inline-flex items-center gap-1.5 transition-colors" title="Daftar / Masuk Penjual">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span id="auth-btn-label" class="hidden sm:inline max-w-[110px] truncate">Daftar / Masuk</span>
+        </button>
+
+        <button id="open-admin-btn" type="button" class="h-9 px-2.5 sm:px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] text-xs font-medium inline-flex items-center gap-1.5 transition-colors" title="Panel Admin">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span class="hidden md:inline">Admin</span>
+        </button>
+
+        <button id="open-sell-btn" type="button" class="h-9 px-2.5 sm:px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-opacity">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 5v14"/><path d="M5 12h14"/>
           </svg>
@@ -369,8 +383,10 @@
         <span class="mx-2">&middot;</span>
         <span>Pasar Buku Baru &amp; Preloved Pintar. Promo aktif: <code class="px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--foreground)]">AKSARA10</code> &amp; <code class="px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--foreground)]">ONGKIRFREE</code></span>
       </div>
-      <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center gap-4">
+        <button type="button" onclick="openAuthModal('register')" class="hover:text-[var(--foreground)]">Daftar Penjual</button>
         <button type="button" onclick="openSellModal()" class="hover:text-[var(--foreground)]">Jual Buku</button>
+        <button type="button" onclick="openAdminModal()" class="hover:text-[var(--foreground)]">Panel Admin</button>
         <button type="button" onclick="openCuratorModal()" class="hover:text-[var(--foreground)]">Kurator Pintar</button>
         <button type="button" onclick="openShelfModal('orders')" class="hover:text-[var(--foreground)]">Lacak Pesanan</button>
       </div>
@@ -421,6 +437,27 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <!-- Form Column -->
           <form id="sell-book-form" class="lg:col-span-8 space-y-4">
+            <!-- Seller Identity Box -->
+            <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-semibold">Identitas Penjual (Orang / Pustaka)</div>
+                <div id="sell-account-status" class="text-xs text-[var(--muted-foreground)]"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="sell-seller-type" class="block text-xs font-medium mb-1">Jenis Penjual</label>
+                  <select id="sell-seller-type" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]">
+                    <option value="Perorangan">Perorangan</option>
+                    <option value="Pustaka / Toko Buku">Pustaka / Toko</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="sell-seller-name" class="block text-xs font-medium mb-1">Nama Orang atau Nama Pustaka Penjual *</label>
+                  <input id="sell-seller-name" required type="text" placeholder="Contoh: Ahmad Fauzi atau Pustaka Sahabat Nabi" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+              </div>
+            </div>
+
             <!-- Smart ISBN Auto-fill Box -->
             <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
@@ -465,12 +502,27 @@
                 </select>
               </div>
               <div>
-                <label for="sell-pages" class="block text-xs font-medium mb-1">Jumlah Halaman</label>
-                <input id="sell-pages" type="number" min="20" max="2000" value="310" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                <label for="sell-publisher" class="block text-xs font-medium mb-1">Penerbit</label>
+                <input id="sell-publisher" type="text" placeholder="Mis. Gramedia / KPG" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
               </div>
               <div>
                 <label for="sell-city" class="block text-xs font-medium mb-1">Kota Pengiriman</label>
                 <input id="sell-city" type="text" value="Jakarta Selatan" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3.5">
+              <div>
+                <label for="sell-pages" class="block text-xs font-medium mb-1">Halaman</label>
+                <input id="sell-pages" type="number" min="20" max="2000" value="310" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+              <div>
+                <label for="sell-year" class="block text-xs font-medium mb-1">Tahun Terbit</label>
+                <input id="sell-year" type="number" min="1950" max="2030" value="2024" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+              <div>
+                <label for="sell-stock" class="block text-xs font-medium mb-1">Stok (eks)</label>
+                <input id="sell-stock" type="number" min="1" max="500" value="1" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
               </div>
             </div>
 
@@ -539,6 +591,7 @@
               <div class="pt-2 border-t border-[var(--border)] space-y-1">
                 <div id="preview-title-text" class="font-editorial font-bold text-sm leading-snug line-clamp-2">Judul Buku Anda</div>
                 <div id="preview-author-text" class="text-xs text-[var(--muted-foreground)]">Nama Penulis</div>
+                <div id="preview-seller-text" class="text-xs text-[var(--muted-foreground)]">Penjual: Lapak Anda</div>
                 <div class="flex items-baseline gap-2 pt-1">
                   <span id="preview-price-text" class="text-base font-bold tabular-nums">Rp 72.000</span>
                   <span id="preview-retail-text" class="text-xs text-[var(--muted-foreground)] line-through tabular-nums">Rp 110.000</span>
@@ -651,6 +704,47 @@
         <button type="button" data-shelf-tab="orders" class="shelf-tab pb-2.5 px-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap">Pesanan Saya</button>
       </div>
       <div id="shelf-modal-body" class="overflow-y-auto p-5 space-y-3 min-h-[260px]"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: PANEL DAFTAR & MASUK PENGGUNA / PENJUAL          -->
+  <!-- ========================================================= -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="anim-modal bg-[var(--background)] border border-[var(--border)] w-full max-w-xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between">
+        <div>
+          <h2 id="auth-modal-title" class="font-editorial text-lg font-bold">Akun Pengguna &amp; Penjual</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Daftar sebagai perorangan atau pustaka/toko buku untuk mulai berjualan</p>
+        </div>
+        <button id="close-auth-modal" type="button" class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] flex items-center justify-center" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="auth-modal-body" class="overflow-y-auto p-5 sm:p-6 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 6: PANEL ADMIN (KELOLA BUKU, STOK, PENJUAL, ORDER)  -->
+  <!-- ========================================================= -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="anim-modal bg-[var(--background)] border border-[var(--border)] w-full max-w-5xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-3">
+        <div>
+          <h2 id="admin-modal-title" class="font-editorial text-lg font-bold">Panel Admin Aksara</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Tambah, edit, atur stok, dan kurangi/hapus buku yang dijual di katalog</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="admin-logout-btn" type="button" class="hidden h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-xs font-medium text-[var(--muted-foreground)]">
+            Kunci Admin
+          </button>
+          <button id="close-admin-modal" type="button" class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] flex items-center justify-center" aria-label="Tutup">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="admin-modal-body" class="overflow-y-auto p-5 sm:p-6 space-y-5"></div>
     </div>
   </div>
 
@@ -1127,13 +1221,29 @@
       }
     }
 
+    const DEFAULT_USERS = [
+      {
+        id: 'usr-demo-1',
+        name: 'Pustaka Sahabat Nabi',
+        sellerType: 'Pustaka / Toko Buku',
+        email: 'pustaka@sahabatnabi.id',
+        phone: '0812-3456-7890',
+        city: 'Jakarta Selatan',
+        password: '123456',
+        joinedAt: '12 Des 2026'
+      }
+    ];
+
+    const ADMIN_PIN = 'admin123';
     const saved = loadSavedState();
 
     const state = {
-      books: saved?.books?.length ? saved.books : INITIAL_BOOKS,
+      books: Array.isArray(saved?.books) ? saved.books : INITIAL_BOOKS.map(b => ({ ...b })),
       cart: saved?.cart || [], // [{ bookId, qty, customPrice? }]
       wishlist: saved?.wishlist || ['bk-1', 'bk-12'],
       orders: saved?.orders || [],
+      users: Array.isArray(saved?.users) ? saved.users : DEFAULT_USERS.map(u => ({ ...u })),
+      currentUserId: saved?.currentUserId || null,
       search: '',
       category: 'Semua',
       condition: 'all',
@@ -1151,8 +1261,23 @@
       paymentMethod: 'QRIS Instan',
       lastOrder: null,
       shelfTab: 'wishlist',
-      sellPaletteId: 'forest'
+      sellPaletteId: 'forest',
+      authTab: 'register', // register | login
+      authPendingSell: false,
+      regSellerType: 'Perorangan',
+      adminAuthenticated: false,
+      adminTab: 'books', // books | sellers | orders
+      adminSearch: '',
+      adminFormOpen: false,
+      adminEditingId: null,
+      adminPaletteId: 'ocean',
+      adminDeleteConfirmId: null,
+      adminResetConfirm: false
     };
+
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
 
     function persistState() {
       try {
@@ -1160,7 +1285,9 @@
           books: state.books,
           cart: state.cart,
           wishlist: state.wishlist,
-          orders: state.orders
+          orders: state.orders,
+          users: state.users,
+          currentUserId: state.currentUserId
         }));
       } catch {
         // Ignore storage quota issues
@@ -1522,9 +1649,10 @@
         const discount = getDiscountPct(book);
         const isWished = state.wishlist.includes(book.id);
         const match = state.curator ? scoreBookForCurator(book, state.curator) : null;
+        const outOfStock = (book.stock ?? 1) <= 0;
 
         return `
-          <article class="book-card group bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-3.5 flex flex-col justify-between transition-colors hover:border-[var(--primary)]">
+          <article class="book-card group bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-3.5 flex flex-col justify-between transition-colors hover:border-[var(--primary)] ${outOfStock ? 'opacity-75' : ''}">
             <div>
               <div class="relative book-stage mb-3">
                 <button type="button" onclick="openDetailModal('${book.id}')" class="w-full block text-left focus:outline-none">
@@ -1545,9 +1673,13 @@
                     -${discount}%
                   </span>
                 ` : ''}
-                ${book.isUserListing ? `
+                ${outOfStock ? `
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[var(--card)] text-[var(--error)] border border-[var(--error)] shadow-sm text-xs font-semibold">
+                    Stok Habis
+                  </span>
+                ` : book.isUserListing ? `
                   <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm text-xs font-semibold">
-                    Lapak Anda
+                    Penjual
                   </span>
                 ` : ''}
               </div>
@@ -1561,7 +1693,7 @@
 
               <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
                 <span class="text-xs px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)] font-medium">${escapeHtml(book.condition)}</span>
-                ${book.negotiable ? `<span class="text-xs px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">Tawar</span>` : ''}
+                ${book.negotiable && !outOfStock ? `<span class="text-xs px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">Tawar</span>` : ''}
               </div>
 
               <button type="button" onclick="openDetailModal('${book.id}')" class="text-left block w-full">
@@ -1583,16 +1715,16 @@
               </div>
 
               <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-                <span class="truncate">${escapeHtml(book.city)}</span>
-                <span class="shrink-0">${book.pages} hal</span>
+                <span class="truncate" title="${escapeHtml(book.seller)}">${escapeHtml(book.seller)}</span>
+                <span class="shrink-0">${outOfStock ? 'Habis' : `${book.stock} eks`}</span>
               </div>
 
               <div class="grid grid-cols-5 gap-1.5">
                 <button type="button" onclick="openDetailModal('${book.id}', 'excerpt')" class="col-span-2 h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-xs font-medium transition-colors">
                   Intip
                 </button>
-                <button type="button" onclick="addToCart('${book.id}')" class="col-span-3 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-xs font-semibold transition-opacity">
-                  + Keranjang
+                <button type="button" onclick="addToCart('${book.id}')" ${outOfStock ? 'disabled' : ''} class="col-span-3 h-8 rounded-lg text-xs font-semibold transition-opacity ${outOfStock ? 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)] cursor-not-allowed' : 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95'}">
+                  ${outOfStock ? 'Habis' : '+ Keranjang'}
                 </button>
               </div>
             </div>
@@ -1612,6 +1744,16 @@
       const count = state.wishlist.length;
       wishBadge.textContent = count;
       wishBadge.classList.toggle('hidden', count === 0);
+
+      const user = getCurrentUser();
+      const authLabel = document.getElementById('auth-btn-label');
+      if (authLabel) {
+        authLabel.textContent = user ? user.name : 'Daftar / Masuk';
+      }
+      const authBtn = document.getElementById('open-auth-btn');
+      if (authBtn) {
+        authBtn.classList.toggle('border-[var(--primary)]', Boolean(user));
+      }
     }
 
     // =====================================================================
@@ -1653,6 +1795,7 @@
 
       const isWished = state.wishlist.includes(book.id);
       const discount = getDiscountPct(book);
+      const outOfStock = (book.stock ?? 1) <= 0;
 
       document.getElementById('detail-category-pill').textContent = book.category;
       document.getElementById('detail-condition-pill').textContent = book.condition;
@@ -1668,10 +1811,12 @@
               ${renderBookCoverSVG(book)}
             </div>
             <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs space-y-2">
-              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Penjual</span><span class="font-semibold">${escapeHtml(book.seller)}</span></div>
-              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Lokasi</span><span>${escapeHtml(book.city)}</span></div>
-              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rating Toko</span><span>&#9733; ${book.sellerRating.toFixed(1)}</span></div>
-              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ISBN</span><span class="font-mono">${escapeHtml(book.isbn)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)] shrink-0">Penjual</span><span class="font-semibold text-right">${escapeHtml(book.seller)}</span></div>
+              ${book.sellerType ? `<div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Jenis</span><span>${escapeHtml(book.sellerType)}</span></div>` : ''}
+              <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Lokasi</span><span>${escapeHtml(book.city)}</span></div>
+              ${book.sellerPhone ? `<div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">WhatsApp</span><span class="font-mono">${escapeHtml(book.sellerPhone)}</span></div>` : ''}
+              <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Rating Toko</span><span>&#9733; ${book.sellerRating.toFixed(1)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">ISBN</span><span class="font-mono">${escapeHtml(book.isbn)}</span></div>
             </div>
           </div>
 
@@ -1688,11 +1833,12 @@
                 <div class="text-sm text-[var(--muted-foreground)] line-through tabular-nums">${formatRp(book.retailPrice)}</div>
                 <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--content)] text-[var(--success)]">Hemat ${discount}%</span>
               ` : ''}
+              ${outOfStock ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--content)] text-[var(--error)]">Stok Habis</span>` : ''}
               <div class="w-full flex flex-wrap gap-2 pt-2">
-                <button type="button" onclick="addToCart('${book.id}'); closeDetailModal(); openCartDrawer();" class="flex-1 min-w-[140px] h-10 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
-                  Beli Sekarang
+                <button type="button" ${outOfStock ? 'disabled' : ''} onclick="addToCart('${book.id}'); closeDetailModal(); openCartDrawer();" class="flex-1 min-w-[140px] h-10 px-4 rounded-lg text-sm font-semibold ${outOfStock ? 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)] cursor-not-allowed' : 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95'}">
+                  ${outOfStock ? 'Stok Sedang Habis' : 'Beli Sekarang'}
                 </button>
-                <button type="button" onclick="addToCart('${book.id}')" class="h-10 px-4 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-sm font-medium">
+                <button type="button" ${outOfStock ? 'disabled' : ''} onclick="addToCart('${book.id}')" class="h-10 px-4 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-sm font-medium ${outOfStock ? 'opacity-50 cursor-not-allowed' : ''}">
                   + Keranjang
                 </button>
               </div>
@@ -1890,6 +2036,10 @@
     function addToCart(bookId, customPrice = null) {
       const book = state.books.find(b => b.id === bookId);
       if (!book) return;
+      if ((book.stock ?? 1) <= 0) {
+        showToast(`Maaf, stok "${book.title}" sedang habis.`, 'error');
+        return;
+      }
       const existing = state.cart.find(item => item.bookId === bookId);
       if (existing) {
         existing.qty = Math.min(book.stock || 10, existing.qty + 1);
@@ -2165,8 +2315,31 @@
     // =====================================================================
     // SELL A BOOK MODAL (AUTO-ISBN + SMART ESTIMATOR + LIVE PREVIEW)
     // =====================================================================
-    function openSellModal() {
+    function openSellModal(bypassAuthCheck = false) {
+      const user = getCurrentUser();
+      if (!user && !bypassAuthCheck) {
+        state.authPendingSell = true;
+        openAuthModal('register');
+        return;
+      }
+
       document.getElementById('sell-modal').classList.remove('hidden');
+
+      // Pre-fill seller identity from logged-in user
+      const sellerNameEl = document.getElementById('sell-seller-name');
+      const sellerTypeEl = document.getElementById('sell-seller-type');
+      const cityEl = document.getElementById('sell-city');
+      const statusEl = document.getElementById('sell-account-status');
+
+      if (user) {
+        if (!sellerNameEl.value.trim()) sellerNameEl.value = user.name;
+        sellerTypeEl.value = user.sellerType || 'Perorangan';
+        if (user.city) cityEl.value = user.city;
+        statusEl.innerHTML = `Masuk sebagai <strong class="text-[var(--foreground)]">${escapeHtml(user.name)}</strong> &middot; <button type="button" onclick="closeSellModal(); openAuthModal('login');" class="text-[var(--link)] hover:underline">Ganti akun</button>`;
+      } else {
+        statusEl.innerHTML = `<button type="button" onclick="closeSellModal(); state.authPendingSell=true; openAuthModal('register');" class="text-[var(--link)] hover:underline">Daftar / Masuk akun penjual</button>`;
+      }
+
       renderSellPalettePicker();
       updateSellEstimator();
       updateSellPreview();
@@ -2208,6 +2381,8 @@
     function updateSellPreview() {
       const title = document.getElementById('sell-title').value.trim() || 'Judul Buku Anda';
       const author = document.getElementById('sell-author').value.trim() || 'Nama Penulis';
+      const sellerName = document.getElementById('sell-seller-name').value.trim() || (getCurrentUser()?.name || 'Lapak Anda');
+      const sellerType = document.getElementById('sell-seller-type').value;
       const category = document.getElementById('sell-category').value;
       const price = parseInt(document.getElementById('sell-price').value, 10) || 0;
       const retail = parseInt(document.getElementById('sell-retail-price').value, 10) || 0;
@@ -2216,6 +2391,7 @@
       document.getElementById('sell-live-preview').innerHTML = renderBookCoverSVG({ title, author, category, palette });
       document.getElementById('preview-title-text').textContent = title;
       document.getElementById('preview-author-text').textContent = author;
+      document.getElementById('preview-seller-text').textContent = `${sellerType === 'Pustaka / Toko Buku' ? 'Pustaka' : 'Penjual'}: ${sellerName}`;
       document.getElementById('preview-price-text').textContent = formatRp(price);
       document.getElementById('preview-retail-text').textContent = retail > price ? formatRp(retail) : '';
       updateSellEstimator();
@@ -2241,6 +2417,718 @@
       } else {
         showToast('ISBN tidak ada di preset demo — silakan isi manual atau klik tombol pindai cepat.');
       }
+    }
+
+    // =====================================================================
+    // AUTH / USER & SELLER REGISTRATION PANEL
+    // =====================================================================
+    function openAuthModal(tab = 'register') {
+      state.authTab = tab;
+      document.getElementById('auth-modal').classList.remove('hidden');
+      renderAuthModal();
+    }
+
+    function closeAuthModal() {
+      state.authPendingSell = false;
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function setRegSellerType(type) {
+      state.regSellerType = type;
+      renderAuthModal();
+    }
+
+    function handleRegisterUser(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const city = document.getElementById('reg-city').value.trim() || 'Jakarta';
+      const password = document.getElementById('reg-password').value;
+
+      if (!name || !email || !password) return;
+      if (state.users.some(u => u.email.toLowerCase() === email)) {
+        showToast('Email/username sudah terdaftar. Silakan masuk di tab Masuk.', 'error');
+        return;
+      }
+
+      const newUser = {
+        id: 'usr-' + Date.now(),
+        name,
+        sellerType: state.regSellerType,
+        email,
+        phone,
+        city,
+        password,
+        joinedAt: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+      };
+
+      state.users.unshift(newUser);
+      state.currentUserId = newUser.id;
+      persistState();
+      updateHeaderBadges();
+
+      const shouldOpenSell = state.authPendingSell;
+      closeAuthModal();
+      showToast(`Selamat datang, ${newUser.name}! Akun penjual aktif.`, 'success');
+
+      if (shouldOpenSell) {
+        document.getElementById('sell-seller-name').value = newUser.name;
+        openSellModal(true);
+      } else {
+        openAuthModal('profile');
+      }
+    }
+
+    function handleLoginUser(e) {
+      e.preventDefault();
+      const identifier = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const found = state.users.find(u =>
+        (u.email.toLowerCase() === identifier || u.name.toLowerCase() === identifier) && u.password === password
+      );
+      if (!found) {
+        showToast('Email/nama atau kata sandi tidak cocok.', 'error');
+        return;
+      }
+      state.currentUserId = found.id;
+      persistState();
+      updateHeaderBadges();
+      const shouldOpenSell = state.authPendingSell;
+      closeAuthModal();
+      showToast(`Berhasil masuk sebagai ${found.name}`, 'success');
+      if (shouldOpenSell) {
+        document.getElementById('sell-seller-name').value = found.name;
+        openSellModal(true);
+      }
+    }
+
+    function quickSwitchUser(userId) {
+      const user = state.users.find(u => u.id === userId);
+      if (!user) return;
+      state.currentUserId = user.id;
+      persistState();
+      updateHeaderBadges();
+      const shouldOpenSell = state.authPendingSell;
+      closeAuthModal();
+      showToast(`Masuk sebagai ${user.name}`, 'success');
+      if (shouldOpenSell) {
+        document.getElementById('sell-seller-name').value = user.name;
+        openSellModal(true);
+      }
+    }
+
+    function logoutUser() {
+      state.currentUserId = null;
+      persistState();
+      updateHeaderBadges();
+      renderAuthModal();
+      showToast('Anda telah keluar dari akun penjual');
+    }
+
+    function renderAuthModal() {
+      const body = document.getElementById('auth-modal-body');
+      const user = getCurrentUser();
+
+      if (user && state.authTab !== 'register-new') {
+        const myBooksCount = state.books.filter(b => b.ownerUserId === user.id || b.seller === user.name).length;
+        body.innerHTML = `
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="text-xs px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium">${escapeHtml(user.sellerType)}</span>
+                <h3 class="font-editorial text-xl font-bold mt-1.5">${escapeHtml(user.name)}</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(user.email)}${user.phone ? ' &middot; ' + escapeHtml(user.phone) : ''}</p>
+              </div>
+              <span class="text-xs font-semibold text-[var(--success)]">Aktif</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)] text-xs">
+              <div><span class="text-[var(--muted-foreground)]">Kota:</span> <strong>${escapeHtml(user.city)}</strong></div>
+              <div><span class="text-[var(--muted-foreground)]">Buku Tayang:</span> <strong>${myBooksCount} judul</strong></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="closeAuthModal(); document.getElementById('sell-seller-name').value='${escapeHtml(user.name).replace(/'/g, "\\'")}'; openSellModal(true);" class="h-10 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+              + Jual Buku Sekarang
+            </button>
+            <button type="button" onclick="closeAuthModal(); openShelfModal('listings');" class="h-10 px-4 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] text-sm font-medium">
+              Kelola Lapak Saya
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border)] text-xs">
+            <button type="button" onclick="state.authTab='register-new'; renderAuthModal();" class="text-[var(--link)] hover:underline">Daftar akun penjual baru</button>
+            <button type="button" onclick="logoutUser()" class="text-[var(--error)] hover:underline font-medium">Keluar Akun</button>
+          </div>
+        `;
+        return;
+      }
+
+      const isRegister = state.authTab !== 'login';
+      const isPustaka = state.regSellerType === 'Pustaka / Toko Buku';
+
+      body.innerHTML = `
+        ${state.authPendingSell ? `
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--foreground)]">
+            <strong>Langkah 1 dari 2:</strong> Daftar atau masuk sebagai pengguna/penjual terlebih dahulu agar buku Anda tampil atas nama Anda atau nama pustaka Anda.
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-semibold">
+          <button type="button" onclick="state.authTab='register'; renderAuthModal();" class="h-8 rounded-lg transition-colors ${isRegister ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">
+            Daftar Pengguna / Penjual
+          </button>
+          <button type="button" onclick="state.authTab='login'; renderAuthModal();" class="h-8 rounded-lg transition-colors ${!isRegister ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">
+            Masuk (${state.users.length} Akun)
+          </button>
+        </div>
+
+        ${isRegister ? `
+          <form onsubmit="handleRegisterUser(event)" class="space-y-3.5">
+            <div>
+              <div class="text-xs font-medium mb-1.5">Daftar sebagai *</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="setRegSellerType('Perorangan')" class="p-2.5 rounded-xl border text-left transition-colors ${!isPustaka ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
+                  <div class="text-xs font-semibold">Perorangan</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Pakai nama orang</div>
+                </button>
+                <button type="button" onclick="setRegSellerType('Pustaka / Toko Buku')" class="p-2.5 rounded-xl border text-left transition-colors ${isPustaka ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
+                  <div class="text-xs font-semibold">Pustaka / Toko Buku</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Pakai nama pustaka</div>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="reg-name" class="block text-xs font-medium mb-1">${isPustaka ? 'Nama Pustaka / Toko Buku *' : 'Nama Lengkap Penjual *'}</label>
+              <input id="reg-name" required type="text" placeholder="${isPustaka ? 'Contoh: Pustaka Sahabat Nabi' : 'Contoh: Ahmad Fauzi'}" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="reg-email" class="block text-xs font-medium mb-1">Email / Username *</label>
+                <input id="reg-email" required type="text" placeholder="contoh@email.com" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+              <div>
+                <label for="reg-phone" class="block text-xs font-medium mb-1">No. WhatsApp (Opsional)</label>
+                <input id="reg-phone" type="tel" placeholder="0812-xxxx-xxxx" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="reg-city" class="block text-xs font-medium mb-1">Kota Pengiriman *</label>
+                <input id="reg-city" required type="text" placeholder="Contoh: Bandung" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+              <div>
+                <label for="reg-password" class="block text-xs font-medium mb-1">Kata Sandi / PIN *</label>
+                <input id="reg-password" required type="password" minlength="4" placeholder="Min. 4 karakter" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+              ${state.authPendingSell ? 'Daftar &amp; Lanjut Isi Data Buku' : 'Daftar sebagai Pengguna / Penjual'}
+            </button>
+          </form>
+        ` : `
+          <form onsubmit="handleLoginUser(event)" class="space-y-3.5">
+            <div>
+              <label for="login-email" class="block text-xs font-medium mb-1">Email atau Nama Penjual / Pustaka</label>
+              <input id="login-email" required type="text" placeholder="pustaka@sahabatnabi.id" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div>
+              <label for="login-password" class="block text-xs font-medium mb-1">Kata Sandi / PIN</label>
+              <input id="login-password" required type="password" placeholder="Masukkan kata sandi" class="w-full h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <button type="submit" class="w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+              Masuk Akun
+            </button>
+          </form>
+
+          ${state.users.length ? `
+            <div class="pt-3 border-t border-[var(--border)] space-y-2">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">Masuk Cepat (Akun Terdaftar di Perangkat Ini)</div>
+              <div class="space-y-1.5">
+                ${state.users.map(u => `
+                  <button type="button" onclick="quickSwitchUser('${u.id}')" class="w-full p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-between gap-2 text-left transition-colors">
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold truncate">${escapeHtml(u.name)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(u.sellerType)} &middot; ${escapeHtml(u.city)}</div>
+                    </div>
+                    <span class="text-xs font-medium text-[var(--link)] shrink-0">Masuk &rarr;</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        `}
+      `;
+    }
+
+    // =====================================================================
+    // ADMIN PANEL (TAMBAH, EDIT, KURANGI STOK, HAPUS BUKU, PENJUAL, ORDER)
+    // =====================================================================
+    function openAdminModal(tab = 'books') {
+      state.adminTab = tab;
+      state.adminDeleteConfirmId = null;
+      state.adminResetConfirm = false;
+      document.getElementById('admin-modal').classList.remove('hidden');
+      renderAdminModal();
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const pin = (document.getElementById('admin-pin-input')?.value || '').trim();
+      if (pin !== ADMIN_PIN) {
+        showToast('PIN Admin salah. Gunakan PIN default: admin123', 'error');
+        return;
+      }
+      state.adminAuthenticated = true;
+      renderAdminModal();
+      showToast('Berhasil masuk Panel Admin', 'success');
+    }
+
+    function quickAdminLogin() {
+      state.adminAuthenticated = true;
+      renderAdminModal();
+      showToast('Masuk Panel Admin berhasil', 'success');
+    }
+
+    function logoutAdmin() {
+      state.adminAuthenticated = false;
+      state.adminFormOpen = false;
+      state.adminEditingId = null;
+      renderAdminModal();
+      showToast('Panel Admin dikunci');
+    }
+
+    function adminAdjustStock(bookId, delta) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      book.stock = Math.max(0, (book.stock ?? 0) + delta);
+      persistState();
+      renderCatalog();
+      renderAdminModal();
+      if (state.activeDetailId === bookId) renderDetailModal();
+    }
+
+    function adminOpenAddForm() {
+      state.adminEditingId = null;
+      state.adminFormOpen = true;
+      state.adminPaletteId = COVER_PALETTES[Math.floor(Math.random() * 7)].id;
+      renderAdminModal();
+    }
+
+    function adminOpenEditForm(bookId) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      state.adminEditingId = bookId;
+      state.adminFormOpen = true;
+      state.adminPaletteId = book.palette?.id || 'ocean';
+      renderAdminModal();
+    }
+
+    function adminCloseBookForm() {
+      state.adminFormOpen = false;
+      state.adminEditingId = null;
+      renderAdminModal();
+    }
+
+    function handleAdminBookSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('adm-title').value.trim();
+      const author = document.getElementById('adm-author').value.trim();
+      const category = document.getElementById('adm-category').value;
+      const publisher = document.getElementById('adm-publisher').value.trim() || 'Pustaka Aksara';
+      const year = parseInt(document.getElementById('adm-year').value, 10) || new Date().getFullYear();
+      const pages = parseInt(document.getElementById('adm-pages').value, 10) || 280;
+      const isbn = document.getElementById('adm-isbn').value.trim() || ('978602' + Math.floor(1000000 + Math.random() * 9000000));
+      const seller = document.getElementById('adm-seller').value.trim() || 'Aksara Official Store';
+      const sellerType = document.getElementById('adm-seller-type').value;
+      const city = document.getElementById('adm-city').value.trim() || 'Jakarta Selatan';
+      const condition = document.getElementById('adm-condition').value;
+      const price = parseInt(document.getElementById('adm-price').value, 10) || 75000;
+      const retailPrice = parseInt(document.getElementById('adm-retail').value, 10) || price;
+      const stock = Math.max(0, parseInt(document.getElementById('adm-stock').value, 10) || 0);
+      const negotiable = document.getElementById('adm-negotiable').checked;
+      const synopsis = document.getElementById('adm-synopsis').value.trim() || `Buku ${title} karya ${author}, kondisi ${condition.toLowerCase()}.`;
+      const palette = COVER_PALETTES.find(p => p.id === state.adminPaletteId) || COVER_PALETTES[0];
+
+      if (state.adminEditingId) {
+        const idx = state.books.findIndex(b => b.id === state.adminEditingId);
+        if (idx >= 0) {
+          state.books[idx] = {
+            ...state.books[idx],
+            title, author, category, publisher, year, pages, isbn,
+            seller, sellerType, city, condition, price, retailPrice,
+            stock, negotiable, synopsis, palette
+          };
+        }
+        showToast(`Buku "${title}" berhasil diperbarui!`, 'success');
+      } else {
+        const newBook = {
+          id: 'adm-' + Date.now(),
+          title, author, category, condition, price, retailPrice,
+          rating: 5.0,
+          reviewsCount: 1,
+          pages, year, publisher, isbn,
+          language: 'Indonesia',
+          city, seller, sellerType,
+          sellerRating: 5.0,
+          negotiable,
+          minOffer: Math.round(price * 0.88 / 1000) * 1000,
+          stock, palette,
+          moods: ['sastra', 'wawasan'],
+          conditionNotes: [`Kondisi: ${condition}`, 'Ditambahkan melalui Panel Admin', 'Siap kirim dari ' + city],
+          synopsis,
+          excerpt: synopsis,
+          reviews: [],
+          createdAt: Date.now()
+        };
+        state.books.unshift(newBook);
+        showToast(`Buku "${title}" ditambahkan ke katalog!`, 'success');
+      }
+
+      state.adminFormOpen = false;
+      state.adminEditingId = null;
+      persistState();
+      renderCatalog();
+      renderHeroSpotlight();
+      renderAdminModal();
+    }
+
+    function adminDeleteBook(bookId) {
+      if (state.adminDeleteConfirmId !== bookId) {
+        state.adminDeleteConfirmId = bookId;
+        renderAdminModal();
+        return;
+      }
+      const target = state.books.find(b => b.id === bookId);
+      state.books = state.books.filter(b => b.id !== bookId);
+      state.cart = state.cart.filter(i => i.bookId !== bookId);
+      state.wishlist = state.wishlist.filter(id => id !== bookId);
+      state.adminDeleteConfirmId = null;
+      persistState();
+      updateHeaderBadges();
+      renderCatalog();
+      renderHeroSpotlight();
+      renderAdminModal();
+      showToast(`"${target?.title || 'Buku'}" dihapus dari katalog`);
+    }
+
+    function adminResetCatalog() {
+      if (!state.adminResetConfirm) {
+        state.adminResetConfirm = true;
+        renderAdminModal();
+        return;
+      }
+      state.books = INITIAL_BOOKS.map(b => ({ ...b }));
+      state.adminResetConfirm = false;
+      persistState();
+      renderCatalog();
+      renderHeroSpotlight();
+      renderAdminModal();
+      showToast('Katalog dikembalikan ke 12 buku bawaan', 'success');
+    }
+
+    function adminDeleteUser(userId) {
+      if (state.adminDeleteConfirmId !== userId) {
+        state.adminDeleteConfirmId = userId;
+        renderAdminModal();
+        return;
+      }
+      state.users = state.users.filter(u => u.id !== userId);
+      if (state.currentUserId === userId) state.currentUserId = null;
+      state.adminDeleteConfirmId = null;
+      persistState();
+      updateHeaderBadges();
+      renderAdminModal();
+      showToast('Akun penjual dihapus');
+    }
+
+    function adminUpdateOrderStatus(orderId, newStatus) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = newStatus;
+      persistState();
+      renderAdminModal();
+      showToast(`Status pesanan ${orderId} diubah ke "${newStatus}"`, 'success');
+    }
+
+    function renderAdminModal() {
+      const body = document.getElementById('admin-modal-body');
+      const logoutBtn = document.getElementById('admin-logout-btn');
+      logoutBtn.classList.toggle('hidden', !state.adminAuthenticated);
+
+      if (!state.adminAuthenticated) {
+        body.innerHTML = `
+          <div class="max-w-md mx-auto py-6 space-y-4">
+            <div class="p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-4">
+              <div>
+                <h3 class="font-editorial text-lg font-bold">Masuk Panel Admin</h3>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">Kelola tambah/hapus buku, atur stok eksemplar, pantau penjual terdaftar, dan perbarui status pesanan.</p>
+              </div>
+              <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                <div>
+                  <label for="admin-pin-input" class="block text-xs font-medium mb-1">PIN Admin</label>
+                  <input id="admin-pin-input" type="password" placeholder="Masukkan PIN (default: admin123)" class="w-full h-10 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                <button type="submit" class="w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95">
+                  Buka Panel Admin
+                </button>
+              </form>
+              <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs">
+                <span class="text-[var(--muted-foreground)]">PIN default: <code class="px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--foreground)]">admin123</code></span>
+                <button type="button" onclick="quickAdminLogin()" class="text-[var(--link)] font-semibold hover:underline">Masuk Cepat &rarr;</button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const totalStock = state.books.reduce((sum, b) => sum + (b.stock ?? 0), 0);
+      const q = state.adminSearch.trim().toLowerCase();
+      const filteredAdminBooks = state.books.filter(b =>
+        !q || `${b.title} ${b.author} ${b.seller} ${b.category} ${b.isbn}`.toLowerCase().includes(q)
+      );
+      const editBook = state.adminEditingId ? state.books.find(b => b.id === state.adminEditingId) : null;
+
+      body.innerHTML = `
+        <!-- KPI Summary -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">Judul Buku Dijual</div>
+            <div class="text-xl font-bold tabular-nums mt-0.5">${state.books.length}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">Total Stok Tersedia</div>
+            <div class="text-xl font-bold tabular-nums mt-0.5">${totalStock} eks</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">Pengguna / Penjual</div>
+            <div class="text-xl font-bold tabular-nums mt-0.5">${state.users.length}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">Total Pesanan</div>
+            <div class="text-xl font-bold tabular-nums mt-0.5">${state.orders.length}</div>
+          </div>
+        </div>
+
+        <!-- Admin Tabs -->
+        <div class="border-b border-[var(--border)] flex gap-5 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="state.adminTab='books'; state.adminDeleteConfirmId=null; renderAdminModal();" class="pb-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${state.adminTab === 'books' ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">Kelola Buku (${state.books.length})</button>
+          <button type="button" onclick="state.adminTab='sellers'; state.adminDeleteConfirmId=null; renderAdminModal();" class="pb-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${state.adminTab === 'sellers' ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">Penjual Terdaftar (${state.users.length})</button>
+          <button type="button" onclick="state.adminTab='orders'; renderAdminModal();" class="pb-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${state.adminTab === 'orders' ? 'border-[var(--primary)] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">Pesanan (${state.orders.length})</button>
+        </div>
+
+        ${state.adminTab === 'books' ? `
+          <div class="space-y-4">
+            <!-- Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <input
+                type="search"
+                value="${escapeHtml(state.adminSearch)}"
+                oninput="state.adminSearch=this.value; renderAdminModal();"
+                placeholder="Cari judul, penulis, atau nama pustaka/penjual..."
+                class="flex-1 min-w-[200px] h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]"
+              />
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adminResetCatalog()" class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] text-xs font-medium text-[var(--muted-foreground)]">
+                  ${state.adminResetConfirm ? 'Klik lagi: Reset 12 Buku?' : 'Reset Default'}
+                </button>
+                <button type="button" onclick="adminOpenAddForm()" class="h-9 px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95">
+                  + Tambah Buku Baru
+                </button>
+              </div>
+            </div>
+
+            <!-- Inline Add / Edit Form -->
+            ${state.adminFormOpen ? `
+              <form id="admin-book-form" onsubmit="handleAdminBookSubmit(event)" class="p-4 rounded-xl bg-[var(--card)] border border-[var(--primary)] space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-bold">${editBook ? `Edit Buku: ${escapeHtml(editBook.title)}` : 'Tambah Buku Baru ke Katalog'}</h3>
+                  <button type="button" onclick="adminCloseBookForm()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Batal</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label for="adm-title" class="block font-medium mb-1">Judul Buku *</label>
+                    <input id="adm-title" required type="text" value="${escapeHtml(editBook?.title || '')}" placeholder="Judul buku" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+                  </div>
+                  <div>
+                    <label for="adm-author" class="block font-medium mb-1">Penulis *</label>
+                    <input id="adm-author" required type="text" value="${escapeHtml(editBook?.author || '')}" placeholder="Nama penulis" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+                  </div>
+                  <div>
+                    <label for="adm-category" class="block font-medium mb-1">Kategori</label>
+                    <select id="adm-category" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm">
+                      ${CATEGORIES.filter(c => c !== 'Semua').map(c => `<option value="${escapeHtml(c)}" ${editBook?.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label for="adm-seller" class="block font-medium mb-1">Nama Orang / Pustaka Penjual *</label>
+                    <input id="adm-seller" required type="text" value="${escapeHtml(editBook?.seller || 'Pustaka Sahabat Nabi')}" placeholder="Nama penjual / pustaka" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+                  </div>
+                  <div>
+                    <label for="adm-seller-type" class="block font-medium mb-1">Jenis Penjual</label>
+                    <select id="adm-seller-type" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm">
+                      <option value="Pustaka / Toko Buku" ${editBook?.sellerType !== 'Perorangan' ? 'selected' : ''}>Pustaka / Toko Buku</option>
+                      <option value="Perorangan" ${editBook?.sellerType === 'Perorangan' ? 'selected' : ''}>Perorangan</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="adm-city" class="block font-medium mb-1">Kota Penjual</label>
+                    <input id="adm-city" type="text" value="${escapeHtml(editBook?.city || 'Jakarta Selatan')}" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+                  </div>
+                  <div>
+                    <label for="adm-condition" class="block font-medium mb-1">Kondisi</label>
+                    <select id="adm-condition" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm">
+                      <option value="Baru Segel" ${editBook?.condition === 'Baru Segel' ? 'selected' : ''}>Baru Segel</option>
+                      <option value="Preloved Mulus" ${editBook?.condition === 'Preloved Mulus' ? 'selected' : ''}>Preloved Mulus</option>
+                      <option value="Langka / Kolektor" ${editBook?.condition === 'Langka / Kolektor' ? 'selected' : ''}>Langka / Kolektor</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="adm-price" class="block font-medium mb-1">Harga Jual (Rp) *</label>
+                    <input id="adm-price" required type="number" min="1000" step="1000" value="${editBook?.price || 85000}" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums" />
+                  </div>
+                  <div>
+                    <label for="adm-retail" class="block font-medium mb-1">Harga Ritel Asli (Rp)</label>
+                    <input id="adm-retail" type="number" min="1000" step="1000" value="${editBook?.retailPrice || 115000}" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums" />
+                  </div>
+                  <div>
+                    <label for="adm-stock" class="block font-medium mb-1">Stok (eks) *</label>
+                    <input id="adm-stock" required type="number" min="0" max="999" value="${editBook?.stock ?? 5}" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums" />
+                  </div>
+                  <div>
+                    <label for="adm-publisher" class="block font-medium mb-1">Penerbit</label>
+                    <input id="adm-publisher" type="text" value="${escapeHtml(editBook?.publisher || 'Pustaka Aksara')}" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label for="adm-year" class="block font-medium mb-1">Tahun</label>
+                      <input id="adm-year" type="number" value="${editBook?.year || 2024}" class="w-full h-9 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label for="adm-pages" class="block font-medium mb-1">Halaman</label>
+                      <input id="adm-pages" type="number" value="${editBook?.pages || 300}" class="w-full h-9 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums" />
+                    </div>
+                  </div>
+                  <div>
+                    <label for="adm-isbn" class="block font-medium mb-1">ISBN-13</label>
+                    <input id="adm-isbn" type="text" value="${escapeHtml(editBook?.isbn || '')}" placeholder="Otomatis jika kosong" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-mono" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="adm-synopsis" class="block font-medium mb-1">Sinopsis Singkat</label>
+                    <input id="adm-synopsis" type="text" value="${escapeHtml(editBook?.synopsis || '')}" placeholder="Ringkasan singkat isi buku..." class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm" />
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)] text-xs">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[var(--muted-foreground)]">Warna:</span>
+                      ${COVER_PALETTES.slice(0, 7).map(p => `
+                        <button type="button" onclick="state.adminPaletteId='${p.id}'; renderAdminModal();" class="w-5 h-5 rounded-full border-2 ${state.adminPaletteId === p.id ? 'border-[var(--foreground)] scale-110' : 'border-transparent'}" style="background:${p.bg};" aria-label="Warna ${p.id}"></button>
+                      `).join('')}
+                    </div>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input id="adm-negotiable" type="checkbox" ${editBook ? (editBook.negotiable ? 'checked' : '') : 'checked'} class="accent-[var(--primary)]" />
+                      <span>Bisa Tawar</span>
+                    </label>
+                  </div>
+                  <button type="submit" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-95">
+                    ${editBook ? 'Simpan Perubahan' : 'Simpan &amp; Tambahkan Buku'}
+                  </button>
+                </div>
+              </form>
+            ` : ''}
+
+            <!-- Books Inventory List -->
+            <div class="space-y-2">
+              ${filteredAdminBooks.length ? filteredAdminBooks.map(b => `
+                <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 shrink-0">${renderBookCoverSVG(b, true)}</div>
+                    <div class="min-w-0">
+                      <div class="font-editorial font-bold text-sm truncate">${escapeHtml(b.title)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(b.author)} &middot; <strong class="text-[var(--foreground)]">${escapeHtml(b.seller)}</strong> (${escapeHtml(b.city)})</div>
+                      <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
+                        <span class="font-semibold tabular-nums">${formatRp(b.price)}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">${escapeHtml(b.condition)}</span>
+                        ${(b.stock ?? 0) === 0 ? `<span class="text-[var(--error)] font-semibold">Stok Habis</span>` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <!-- Quick Stock +/- Stepper -->
+                    <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)]" title="Kurangi atau tambah stok buku">
+                      <button type="button" onclick="adminAdjustStock('${b.id}', -1)" class="w-8 h-8 text-xs font-bold hover:bg-[var(--content)]" aria-label="Kurangi stok">&minus;</button>
+                      <span class="px-2.5 text-xs font-semibold tabular-nums">${b.stock ?? 0} eks</span>
+                      <button type="button" onclick="adminAdjustStock('${b.id}', 1)" class="w-8 h-8 text-xs font-bold hover:bg-[var(--content)]" aria-label="Tambah stok">+</button>
+                    </div>
+                    <button type="button" onclick="adminOpenEditForm('${b.id}')" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--content)] text-xs font-medium">
+                      Edit
+                    </button>
+                    <button type="button" onclick="adminDeleteBook('${b.id}')" class="h-8 px-2.5 rounded-lg border text-xs font-medium ${state.adminDeleteConfirmId === b.id ? 'border-[var(--error)] bg-[var(--error)] text-white' : 'border-[var(--border)] text-[var(--error)] hover:bg-[var(--content)]'}">
+                      ${state.adminDeleteConfirmId === b.id ? 'Yakin Hapus?' : 'Hapus'}
+                    </button>
+                  </div>
+                </div>
+              `).join('') : '<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">Tidak ada buku yang cocok dengan pencarian.</div>'}
+            </div>
+          </div>
+        ` : state.adminTab === 'sellers' ? `
+          <div class="space-y-2.5">
+            ${state.users.length ? state.users.map(u => {
+              const count = state.books.filter(b => b.ownerUserId === u.id || b.seller === u.name).length;
+              return `
+                <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-bold text-sm">${escapeHtml(u.name)}</span>
+                      <span class="px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">${escapeHtml(u.sellerType)}</span>
+                    </div>
+                    <div class="text-[var(--muted-foreground)]">${escapeHtml(u.email)}${u.phone ? ' &middot; WA: ' + escapeHtml(u.phone) : ''} &middot; ${escapeHtml(u.city)}</div>
+                    <div class="text-[var(--muted-foreground)]">Bergabung ${escapeHtml(u.joinedAt)} &middot; <strong class="text-[var(--foreground)]">${count} buku dijual</strong></div>
+                  </div>
+                  <button type="button" onclick="adminDeleteUser('${u.id}')" class="h-8 px-3 rounded-lg border text-xs font-medium ${state.adminDeleteConfirmId === u.id ? 'border-[var(--error)] bg-[var(--error)] text-white' : 'border-[var(--border)] text-[var(--error)]'}">
+                    ${state.adminDeleteConfirmId === u.id ? 'Yakin Hapus?' : 'Hapus Akun'}
+                  </button>
+                </div>
+              `;
+            }).join('') : '<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">Belum ada penjual yang mendaftar.</div>'}
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            ${state.orders.length ? state.orders.map(o => `
+              <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono font-bold text-sm">${escapeHtml(o.id)}</span>
+                    <span class="text-[var(--muted-foreground)] ml-2">${escapeHtml(o.date)} &middot; ${escapeHtml(o.buyerName)}</span>
+                  </div>
+                  <select onchange="adminUpdateOrderStatus('${o.id}', this.value)" class="h-8 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-medium">
+                    ${['Dikemas Penjual', 'Dalam Pengiriman', 'Selesai', 'Dibatalkan'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="text-[var(--muted-foreground)]">${o.items.map(i => `${escapeHtml(i.title)} (&times;${i.qty})`).join(', ')}</div>
+                <div class="flex justify-between pt-2 border-t border-[var(--border)]">
+                  <span class="text-[var(--muted-foreground)]">${escapeHtml(o.payment)}</span>
+                  <span class="font-bold text-sm tabular-nums">${formatRp(o.total)}</span>
+                </div>
+              </div>
+            `).join('') : '<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">Belum ada pesanan masuk.</div>'}
+          </div>
+        `}
+      `;
     }
 
     // =====================================================================
@@ -2334,12 +3222,15 @@
       }
 
       if (state.shelfTab === 'listings') {
-        const mine = state.books.filter(b => b.isUserListing);
+        const user = getCurrentUser();
+        const mine = user
+          ? state.books.filter(b => b.ownerUserId === user.id || b.seller === user.name)
+          : state.books.filter(b => b.isUserListing);
         if (!mine.length) {
           body.innerHTML = `
             <div class="py-12 text-center space-y-3">
-              <p class="text-xs text-[var(--muted-foreground)]">Anda belum menayangkan buku untuk dijual.</p>
-              <button type="button" onclick="closeShelfModal(); openSellModal();" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Jual Buku Pertama Anda</button>
+              <p class="text-xs text-[var(--muted-foreground)]">${user ? `Akun <strong>${escapeHtml(user.name)}</strong> belum menayangkan buku.` : 'Anda belum menayangkan buku untuk dijual.'}</p>
+              <button type="button" onclick="closeShelfModal(); openSellModal(false);" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Jual Buku Pertama Anda</button>
             </div>
           `;
           return;
@@ -2349,7 +3240,7 @@
             <div class="w-12 shrink-0">${renderBookCoverSVG(b, true)}</div>
             <div class="flex-1 min-w-0">
               <div class="font-editorial font-bold text-sm truncate">${escapeHtml(b.title)}</div>
-              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(b.condition)} &middot; ${formatRp(b.price)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(b.seller)} &middot; ${escapeHtml(b.condition)} &middot; ${formatRp(b.price)} &middot; ${b.stock ?? 0} eks</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="closeShelfModal(); openDetailModal('${b.id}');" class="h-8 px-3 rounded-lg border border-[var(--border)] text-xs font-medium">Lihat</button>
@@ -2423,6 +3314,8 @@
           closeSellModal();
           closeCuratorModal();
           closeShelfModal();
+          closeAuthModal();
+          closeAdminModal();
           closeCartDrawer();
         }
       });
@@ -2481,9 +3374,19 @@
       });
 
       // Modal open/close
-      document.getElementById('open-sell-btn').addEventListener('click', openSellModal);
-      document.getElementById('hero-sell-btn').addEventListener('click', openSellModal);
+      document.getElementById('open-sell-btn').addEventListener('click', () => openSellModal(false));
+      document.getElementById('hero-sell-btn').addEventListener('click', () => openSellModal(false));
       document.getElementById('close-sell-modal').addEventListener('click', closeSellModal);
+
+      document.getElementById('open-auth-btn').addEventListener('click', () => {
+        state.authPendingSell = false;
+        openAuthModal(getCurrentUser() ? 'profile' : 'register');
+      });
+      document.getElementById('close-auth-modal').addEventListener('click', closeAuthModal);
+
+      document.getElementById('open-admin-btn').addEventListener('click', () => openAdminModal('books'));
+      document.getElementById('close-admin-modal').addEventListener('click', closeAdminModal);
+      document.getElementById('admin-logout-btn').addEventListener('click', logoutAdmin);
 
       document.getElementById('open-curator-btn').addEventListener('click', openCuratorModal);
       document.getElementById('hero-curator-btn').addEventListener('click', openCuratorModal);
@@ -2533,19 +3436,25 @@
       document.querySelectorAll('.isbn-preset').forEach(btn => {
         btn.addEventListener('click', () => lookupISBN(btn.dataset.presetIsbn));
       });
-      ['sell-title', 'sell-author', 'sell-category', 'sell-condition', 'sell-retail-price', 'sell-price'].forEach(id => {
+      ['sell-title', 'sell-author', 'sell-seller-name', 'sell-seller-type', 'sell-category', 'sell-condition', 'sell-retail-price', 'sell-price'].forEach(id => {
         document.getElementById(id).addEventListener('input', updateSellPreview);
         document.getElementById(id).addEventListener('change', updateSellPreview);
       });
 
       document.getElementById('sell-book-form').addEventListener('submit', e => {
         e.preventDefault();
+        const user = getCurrentUser();
+        const sellerName = document.getElementById('sell-seller-name').value.trim() || user?.name || 'Lapak Anda';
+        const sellerType = document.getElementById('sell-seller-type').value;
         const title = document.getElementById('sell-title').value.trim();
         const author = document.getElementById('sell-author').value.trim();
         const category = document.getElementById('sell-category').value;
+        const publisher = document.getElementById('sell-publisher').value.trim() || 'Koleksi Penjual Aksara';
+        const year = parseInt(document.getElementById('sell-year').value, 10) || new Date().getFullYear();
+        const stock = Math.max(1, parseInt(document.getElementById('sell-stock').value, 10) || 1);
         const condition = document.getElementById('sell-condition').value;
         const pages = parseInt(document.getElementById('sell-pages').value, 10) || 280;
-        const city = document.getElementById('sell-city').value.trim() || 'Jakarta';
+        const city = document.getElementById('sell-city').value.trim() || user?.city || 'Jakarta';
         const retailPrice = parseInt(document.getElementById('sell-retail-price').value, 10) || 100000;
         const price = parseInt(document.getElementById('sell-price').value, 10) || 65000;
         const negotiable = document.getElementById('sell-negotiable').checked;
@@ -2564,19 +3473,22 @@
           rating: 5.0,
           reviewsCount: 1,
           pages,
-          year: new Date().getFullYear(),
-          publisher: 'Koleksi Penjual Aksara',
+          year,
+          publisher,
           isbn,
           language: 'Indonesia',
           city,
-          seller: 'Lapak Anda',
+          seller: sellerName,
+          sellerType,
+          sellerPhone: user?.phone || '',
+          ownerUserId: user?.id || null,
           sellerRating: 5.0,
           negotiable,
           minOffer: Math.round(price * 0.88 / 1000) * 1000,
-          stock: 1,
+          stock,
           palette,
           moods: ['sastra', 'growth'],
-          conditionNotes: [`Kondisi: ${condition}`, 'Ditayangkan langsung oleh penjual', 'Siap kirim dari ' + city],
+          conditionNotes: [`Kondisi: ${condition}`, `Dijual oleh ${sellerName} (${sellerType})`, 'Siap kirim dari ' + city],
           synopsis,
           excerpt: synopsis,
           reviews: [],
@@ -2593,7 +3505,7 @@
         resetAllFilters();
         renderHeroSpotlight();
         document.getElementById('catalog-section').scrollIntoView({ behavior: 'smooth' });
-        showToast(`"${title}" berhasil tayang di urutan teratas katalog!`, 'success');
+        showToast(`"${title}" atas nama ${sellerName} tayang di urutan teratas!`, 'success');
       });
 
       // Initial render
