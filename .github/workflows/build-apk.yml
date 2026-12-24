@@ -1,0 +1,178 @@
+name: Build Toko Buku Sahabat Nabi Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Catatan pembaruan opsional untuk GitHub Release"
+        required: false
+        default: ""
+
+concurrency:
+  group: build-apk-tokobukusahabatnabi-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Test, Build Signed APK & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compute Monotonic Version Code & Name
+        id: version
+        run: |
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
+          VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "APK_VERSION_CODE=${VERSION_CODE}, APK_VERSION_NAME=${VERSION_NAME}"
+
+      - name: Configure Optional Release Keystore
+        working-directory: android
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -n "${SIGNING_KEYSTORE_BASE64}" ] && [ -n "${SIGNING_STORE_PASSWORD}" ] && [ -n "${SIGNING_KEY_ALIAS}" ] && [ -n "${SIGNING_KEY_PASSWORD}" ]; then
+            mkdir -p app/signing
+            echo "${SIGNING_KEYSTORE_BASE64}" | base64 -d > app/signing/release.keystore
+            {
+              echo "storeFile=signing/release.keystore"
+              echo "storePassword=${SIGNING_STORE_PASSWORD}"
+              echo "keyAlias=${SIGNING_KEY_ALIAS}"
+              echo "keyPassword=${SIGNING_KEY_PASSWORD}"
+            } > keystore.properties
+            echo "Using custom release keystore from GitHub Secrets."
+          else
+            echo "Custom release keystore secrets not configured; falling back to default signed APK."
+          fi
+
+      - name: Normalize gradlew line endings & permissions
+        working-directory: android
+        run: |
+          sed -i 's/\r$//' ./gradlew
+          chmod +x ./gradlew
+
+      - name: Run Unit Tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build Signed Release & Debug APKs
+        working-directory: android
+        env:
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          ./gradlew assembleRelease assembleDebug \
+            -PAPP_VERSION_CODE="${APP_VERSION_CODE}" \
+            -PAPP_VERSION_NAME="${APP_VERSION_NAME}" \
+            --stacktrace
+
+      - name: Prepare Named APK Artifacts
+        id: assets
+        working-directory: android
+        env:
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          INPUT_NOTES: ${{ github.event.inputs.release_notes }}
+        run: |
+          mkdir -p dist
+          RELEASE_APK="TokoBukuSahabatNabi-v${APP_VERSION_NAME}.apk"
+          DEBUG_APK="TokoBukuSahabatNabi-v${APP_VERSION_NAME}-debug.apk"
+
+          cp app/build/outputs/apk/release/app-release.apk "dist/${RELEASE_APK}"
+          cp app/build/outputs/apk/release/app-release.apk "dist/TokoBukuSahabatNabi-latest.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/${DEBUG_APK}"
+          ls -lh dist/
+
+          if [ -n "${INPUT_NOTES}" ]; then
+            NOTES="${INPUT_NOTES}"
+          else
+            COMMIT_SUBJECT="$(git log -1 --pretty=%s)"
+            NOTES="Pembaruan Aplikasi Android **Toko Buku Sahabat Nabi (Aksara)** v${APP_VERSION_NAME}: ${COMMIT_SUBJECT}"
+          fi
+
+          {
+            echo "${NOTES}"
+            echo ""
+            echo "### Fitur Utama Aplikasi Android Native (Kotlin + Jetpack Compose)"
+            echo "- **Katalog Editorial & Sampul 3D Canvas**: 12 buku kurasi dengan pencarian cepat, filter kategori/kondisi/hemat ≥30%/bisa tawar/rentang harga, dan pengurutan."
+            echo "- **Kurator Buku Pintar**: Pencocokan 3 langkah (*Tujuan Baca*, *Ketebalan*, *Anggaran*) dengan skor \`% Cocok\`."
+            echo "- **Detail Buku, Intip Bab 1 & Tawar Harga**: Pratinjau kutipan Bab 1 (\`A-\`/\`A+\`), cek kondisi fisik, ulasan pembaca, kontak WhatsApp penjual, dan tawar harga instan."
+            echo "- **Jual Buku 30 Detik**: Deteksi cepat ISBN-13, estimator saran harga & terima bersih, pratinjau sampul langsung."
+            echo "- **Akun Penjual & Panel Admin**: Pendaftaran/masuk akun perorangan atau pustaka, serta Panel Admin (PIN \`admin123\`) untuk kelola katalog, stok, penjual, dan status pesanan."
+            echo "- **Keranjang, Voucher & Checkout**: Diskon paket 5% untuk 2+ buku, gratis ongkir ≥ Rp 150.000, kode promo (\`AKSARA10\`, \`ONGKIRFREE\`), dan penyimpanan lokal permanen."
+            echo ""
+            echo "### Cara Instal APK di HP Android"
+            echo "1. Unduh **\`${RELEASE_APK}\`** (atau **\`TokoBukuSahabatNabi-latest.apk\`**) di bagian Assets di bawah."
+            echo "2. Buka berkas APK di HP Android Anda (Android 7.0 / API 24 ke atas)."
+            echo "3. Jika diminta, izinkan **Instal dari sumber tidak dikenal (Install unknown apps)** lalu ketuk **Instal**."
+          } > dist/release-notes.md
+
+          echo "release_apk=${RELEASE_APK}" >> "$GITHUB_OUTPUT"
+          echo "debug_apk=${DEBUG_APK}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK to GitHub Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TokoBukuSahabatNabi-Android-APK-v${{ steps.version.outputs.version_name }}
+          path: |
+            android/dist/${{ steps.assets.outputs.release_apk }}
+            android/dist/TokoBukuSahabatNabi-latest.apk
+            android/dist/${{ steps.assets.outputs.debug_apk }}
+          retention-days: 90
+
+      - name: Publish APK to GitHub Release
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          RELEASE_APK: ${{ steps.assets.outputs.release_apk }}
+          DEBUG_APK: ${{ steps.assets.outputs.debug_apk }}
+        run: |
+          TAG="v${VERSION_NAME}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "android/dist/${RELEASE_APK}" \
+              "android/dist/TokoBukuSahabatNabi-latest.apk" \
+              "android/dist/${DEBUG_APK}" \
+              --clobber
+          else
+            gh release create "${TAG}" \
+              "android/dist/${RELEASE_APK}" \
+              "android/dist/TokoBukuSahabatNabi-latest.apk" \
+              "android/dist/${DEBUG_APK}" \
+              --title "Toko Buku Sahabat Nabi v${VERSION_NAME} (Android APK)" \
+              --notes-file android/dist/release-notes.md \
+              --latest
+          fi

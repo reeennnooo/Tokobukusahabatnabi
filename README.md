@@ -21,3 +21,12 @@ Tambahkan 1 record **CNAME** pada panel DNS Cloudflare:
 | Type | Name | Target | Proxy status |
 | --- | --- | --- | --- |
 | `CNAME` | `tokobukusahabatnabi` | `reeennnooo.github.io` | DNS only (disarankan saat verifikasi SSL awal) |
+
+## Aplikasi Android Native (Kotlin + Jetpack Compose)
+
+Kode sumber aplikasi Android **Toko Buku Sahabat Nabi (Aksara)** tersedia di folder [`android/`](android/) dengan dukungan Android 7.0+ (API 24–35), Material 3 (Mode Terang & Gelap), penyimpanan lokal JSON permanen, serta seluruh fitur utama versi web.
+
+### Build & Unduh APK Otomatis di GitHub
+
+Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) secara otomatis menjalankan unit test, mem-build APK bertanda tangan (`Release` & `Debug`), mengunggah artifact di tab **Actions**, dan memublikasikan berkas APK ke halaman **GitHub Releases** (`TokoBukuSahabatNabi-latest.apk`).
+

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aksara_background_light">#FAF8F4</color>
+    <color name="aksara_background_dark">#141311</color>
+    <color name="aksara_primary">#1F4E3D</color>
+    <color name="aksara_gold">#D9A05B</color>
+</resources>

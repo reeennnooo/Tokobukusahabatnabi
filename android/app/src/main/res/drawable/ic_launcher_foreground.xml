@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylized Editorial Book Icon (Aksara / Toko Buku Sahabat Nabi) -->
+    <path
+        android:fillColor="#FAF8F4"
+        android:pathData="M34,30 C34,26.7 36.7,24 40,24 L74,24 L74,78 L40,78 C36.7,78 34,75.3 34,72 Z" />
+    <path
+        android:fillColor="#D9A05B"
+        android:pathData="M34,70 C34,66.7 36.7,64 40,64 L74,64 L74,80 L40,80 C36.7,80 34,77.3 34,74 Z" />
+    <path
+        android:fillColor="#1F4E3D"
+        android:pathData="M43,36 L65,36 L65,40 L43,40 Z" />
+    <path
+        android:fillColor="#1F4E3D"
+        android:pathData="M43,45 L59,45 L59,49 L43,49 Z" />
+    <path
+        android:fillColor="#1F4E3D"
+        android:pathData="M43,69 L68,69 L68,72 L43,72 Z" />
+</vector>

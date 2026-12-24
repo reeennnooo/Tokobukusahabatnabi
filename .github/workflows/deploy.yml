@@ -47,7 +47,9 @@ jobs:
           rsync -av \
             --exclude='.git/' \
             --exclude='.github/' \
+            --exclude='.gitattributes' \
             --exclude='_deploy/' \
+            --exclude='android/' \
             --exclude='README.md' \
             --exclude='CNAME' \
             --exclude='.nojekyll' \
