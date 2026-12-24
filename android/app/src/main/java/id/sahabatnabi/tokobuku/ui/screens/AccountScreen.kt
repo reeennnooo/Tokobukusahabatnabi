@@ -1,5 +1,7 @@
 package id.sahabatnabi.tokobuku.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,12 +38,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.sahabatnabi.tokobuku.BuildConfig
 import id.sahabatnabi.tokobuku.data.CatalogSeed
 import id.sahabatnabi.tokobuku.ui.theme.AksaraThemeTokens
 import id.sahabatnabi.tokobuku.ui.theme.EditorialSerif
@@ -59,6 +63,7 @@ fun AccountScreen(
     onOpenAdminPanel: () -> Unit
 ) {
     val colors = AksaraThemeTokens.colors
+    val context = LocalContext.current
     val user = state.currentUser
 
     var forceRegisterNew by remember { mutableStateOf(false) }
@@ -490,6 +495,42 @@ fun AccountScreen(
                 }
                 Spacer(Modifier.width(4.dp))
                 Text("Buka →", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.primary)
+            }
+        }
+
+        // Privacy Policy & App Version Card (Play Store compliance)
+        Surface(
+            onClick = {
+                val intent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://tokobukusahabatnabi.web-id.id/privacy-policy.html")
+                )
+                runCatching { context.startActivity(intent) }
+            },
+            shape = RoundedCornerShape(14.dp),
+            color = colors.content,
+            border = BorderStroke(1.dp, colors.border),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Kebijakan Privasi & Ketentuan",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.foreground
+                    )
+                    Text(
+                        "Toko Buku Sahabat Nabi v${BuildConfig.VERSION_NAME} • Data tersimpan lokal di perangkat",
+                        fontSize = 11.sp,
+                        color = colors.mutedForeground
+                    )
+                }
+                Text("Baca →", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.primary)
             }
         }
 

@@ -1,0 +1,9 @@
+# Sensitive signing keys & local secrets (NEVER commit)
+playstore-keys/
+*.keystore
+*.jks
+*.p12
+*.key
+keystore.properties
+play-service-account.json
+_deploy/

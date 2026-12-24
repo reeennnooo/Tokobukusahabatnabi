@@ -48,6 +48,12 @@ android {
         }
     }
 
+    val requireReleaseSigning = (
+        providers.gradleProperty("REQUIRE_RELEASE_SIGNING").orNull
+            ?: System.getenv("REQUIRE_RELEASE_SIGNING")
+            ?: "false"
+        ).equals("true", ignoreCase = true)
+
     val storeFilePath = signingProp("storeFile", "RELEASE_STORE_FILE")
     val storePass = signingProp("storePassword", "RELEASE_STORE_PASSWORD")
     val keyAliasVal = signingProp("keyAlias", "RELEASE_KEY_ALIAS")
@@ -57,6 +63,14 @@ android {
         !keyAliasVal.isNullOrBlank() &&
         !keyPass.isNullOrBlank() &&
         file(storeFilePath).exists()
+
+    if (requireReleaseSigning && !hasCustomReleaseKeystore) {
+        throw GradleException(
+            "REQUIRE_RELEASE_SIGNING=true tetapi release keystore tidak ditemukan. " +
+                "Pastikan GitHub Secrets SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, " +
+                "SIGNING_KEY_ALIAS, dan SIGNING_KEY_PASSWORD sudah diatur."
+        )
+    }
 
     signingConfigs {
         if (hasCustomReleaseKeystore) {
@@ -71,12 +85,13 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Selalu hasilkan APK bertanda tangan agar dapat langsung diinstal di perangkat Android.
+            // Selalu hasilkan APK/AAB bertanda tangan (Upload Keystore untuk Play Store, fallback debug untuk APK lokal).
             signingConfig = if (hasCustomReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {

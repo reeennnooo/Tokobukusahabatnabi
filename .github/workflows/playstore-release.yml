@@ -1,0 +1,204 @@
+name: Build & Publish Play Store AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Nama versi opsional (kosongkan untuk otomatis 1.0.<run_number>)"
+        required: false
+        default: ""
+      upload_to_play:
+        description: "Otomatis upload .aab ke Google Play Console (butuh secret PLAY_SERVICE_ACCOUNT_JSON)"
+        type: boolean
+        required: false
+        default: false
+      track:
+        description: "Track Google Play Console"
+        type: choice
+        required: false
+        default: internal
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      release_status:
+        description: "Status rilis Google Play (gunakan 'draft' untuk app baru yang belum dipublikasikan)"
+        type: choice
+        required: false
+        default: draft
+        options:
+          - draft
+          - completed
+          - inProgress
+  push:
+    tags:
+      - "playstore-v*"
+
+concurrency:
+  group: playstore-aab-tokobukusahabatnabi
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-aab:
+    name: Test, Build Release Signed AAB & Optional Play Upload
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compute Play Store Version Code & Name
+        id: version
+        env:
+          INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
+        run: |
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 10))
+          if [ -n "${INPUT_VERSION_NAME}" ]; then
+            VERSION_NAME="${INPUT_VERSION_NAME}"
+          elif [[ "${GITHUB_REF}" == refs/tags/playstore-v* ]]; then
+            VERSION_NAME="${GITHUB_REF#refs/tags/playstore-v}"
+          else
+            VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Play Store Build -> versionCode=${VERSION_CODE}, versionName=${VERSION_NAME}"
+
+      - name: Configure Mandatory Release Upload Keystore
+        working-directory: android
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for var in SIGNING_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret for Play Store release signing: $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Atur 4 GitHub Secrets signing (SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD) sebelum build .aab Play Store."
+            exit 1
+          fi
+
+          mkdir -p app/signing
+          echo "${SIGNING_KEYSTORE_BASE64}" | base64 -d > app/signing/release.keystore
+          {
+            echo "storeFile=signing/release.keystore"
+            echo "storePassword=${SIGNING_STORE_PASSWORD}"
+            echo "keyAlias=${SIGNING_KEY_ALIAS}"
+            echo "keyPassword=${SIGNING_KEY_PASSWORD}"
+          } > keystore.properties
+
+      - name: Normalize gradlew line endings & permissions
+        working-directory: android
+        run: |
+          sed -i 's/\r$//' ./gradlew
+          chmod +x ./gradlew
+
+      - name: Run Unit Tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build R8-Optimized Signed Release AAB & APK
+        working-directory: android
+        env:
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          ./gradlew bundleRelease assembleRelease \
+            -PREQUIRE_RELEASE_SIGNING=true \
+            -PAPP_VERSION_CODE="${APP_VERSION_CODE}" \
+            -PAPP_VERSION_NAME="${APP_VERSION_NAME}" \
+            --stacktrace
+
+      - name: Verify AAB Signature & Prepare Play Store Bundle Artifacts
+        id: bundle
+        working-directory: android
+        env:
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          mkdir -p dist
+          AAB_SRC="app/build/outputs/bundle/release/app-release.aab"
+          APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          MAP_SRC="app/build/outputs/mapping/release/mapping.txt"
+
+          echo "Verifying AAB release signature..."
+          jarsigner -verify -verbose -certs "${AAB_SRC}" | tail -n 25
+
+          AAB_NAME="TokoBukuSahabatNabi-v${APP_VERSION_NAME}-playstore.aab"
+          APK_NAME="TokoBukuSahabatNabi-v${APP_VERSION_NAME}-release.apk"
+          MAP_NAME="mapping-v${APP_VERSION_NAME}.txt"
+
+          cp "${AAB_SRC}" "dist/${AAB_NAME}"
+          cp "${APK_SRC}" "dist/${APK_NAME}"
+          if [ -f "${MAP_SRC}" ]; then
+            cp "${MAP_SRC}" "dist/${MAP_NAME}"
+          fi
+          ls -lh dist/
+
+          echo "aab_name=${AAB_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "map_name=${MAP_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Play Store AAB & Mapping Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TokoBukuSahabatNabi-PlayStore-AAB-v${{ steps.version.outputs.version_name }}
+          path: |
+            android/dist/${{ steps.bundle.outputs.aab_name }}
+            android/dist/${{ steps.bundle.outputs.map_name }}
+            android/dist/${{ steps.bundle.outputs.apk_name }}
+          retention-days: 90
+
+      - name: Check Google Play Auto-Upload Eligibility
+        id: play_auth
+        env:
+          UPLOAD_REQUESTED: ${{ github.event.inputs.upload_to_play }}
+          PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          WANT_UPLOAD="false"
+          if [ "${UPLOAD_REQUESTED}" = "true" ] || [[ "${GITHUB_REF}" == refs/tags/playstore-v* ]]; then
+            WANT_UPLOAD="true"
+          fi
+
+          if [ "${WANT_UPLOAD}" = "true" ]; then
+            if [ -n "${PLAY_SA_JSON}" ]; then
+              echo "should_upload=true" >> "$GITHUB_OUTPUT"
+              echo "PLAY_SERVICE_ACCOUNT_JSON detected; proceeding to upload AAB to Google Play Console."
+            else
+              echo "should_upload=false" >> "$GITHUB_OUTPUT"
+              echo "::warning::upload_to_play diaktifkan tetapi secret PLAY_SERVICE_ACCOUNT_JSON belum diatur. Unduh berkas .aab dari Artifacts untuk upload manual, atau tambahkan secret sesuai playstore/PLAYSTORE_GUIDE.md."
+            fi
+          else
+            echo "should_upload=false" >> "$GITHUB_OUTPUT"
+            echo "Build AAB selesai. Unduh berkas .aab dari Artifacts untuk diunggah ke Google Play Console."
+          fi
+
+      - name: Upload AAB to Google Play Console
+        if: steps.play_auth.outputs.should_upload == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: id.sahabatnabi.tokobuku
+          releaseFiles: android/dist/${{ steps.bundle.outputs.aab_name }}
+          mappingFile: android/dist/${{ steps.bundle.outputs.map_name }}
+          track: ${{ github.event.inputs.track || 'internal' }}
+          status: ${{ github.event.inputs.release_status || 'draft' }}
+          releaseName: v${{ steps.version.outputs.version_name }}

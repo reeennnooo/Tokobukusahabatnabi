@@ -48,8 +48,11 @@ jobs:
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.gitattributes' \
+            --exclude='.gitignore' \
             --exclude='_deploy/' \
             --exclude='android/' \
+            --exclude='playstore/' \
+            --exclude='playstore-keys/' \
             --exclude='README.md' \
             --exclude='CNAME' \
             --exclude='.nojekyll' \

@@ -30,3 +30,10 @@ Kode sumber aplikasi Android **Toko Buku Sahabat Nabi (Aksara)** tersedia di fol
 
 Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) secara otomatis menjalankan unit test, mem-build APK bertanda tangan (`Release` & `Debug`), mengunggah artifact di tab **Actions**, dan memublikasikan berkas APK ke halaman **GitHub Releases** (`TokoBukuSahabatNabi-latest.apk`).
 
+### Rilis Google Play Store (`.aab` Android App Bundle)
+
+- Workflow [`.github/workflows/playstore-release.yml`](.github/workflows/playstore-release.yml) menghasilkan berkas **`.aab` (Android App Bundle)** bertanda tangan Upload Keystore + R8/ProGuard (`mapping.txt`) serta mendukung auto-upload ke Google Play Console.
+- Kebijakan Privasi aktif di [`https://tokobukusahabatnabi.web-id.id/privacy-policy.html`](https://tokobukusahabatnabi.web-id.id/privacy-policy.html).
+- Panduan lengkap, teks Store Listing, Data Safety, dan aset grafis (`512×512` & `1024×500`) tersedia di [`playstore/PLAYSTORE_GUIDE.md`](playstore/PLAYSTORE_GUIDE.md).
+
+
