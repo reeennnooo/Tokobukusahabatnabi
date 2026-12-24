@@ -1,6 +1,6 @@
 # Panduan Publikasi Google Play Store — Toko Buku Sahabat Nabi (Aksara)
 
-Dokumen ini berisi seluruh data siap salin (*copy-paste*) dan langkah rilis aplikasi Android **`id.sahabatnabi.tokobuku`** ke **Google Play Console**.
+Dokumen ini berisi seluruh data siap salin (*copy-paste*) dan langkah rilis aplikasi Android **`com.Toko_buku_sahabat_nabi`** ke **Google Play Console**.
 
 ---
 

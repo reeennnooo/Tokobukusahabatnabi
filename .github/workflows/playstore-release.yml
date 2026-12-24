@@ -196,7 +196,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: id.sahabatnabi.tokobuku
+          packageName: com.Toko_buku_sahabat_nabi
           releaseFiles: android/dist/${{ steps.bundle.outputs.aab_name }}
           mappingFile: android/dist/${{ steps.bundle.outputs.map_name }}
           track: ${{ github.event.inputs.track || 'internal' }}

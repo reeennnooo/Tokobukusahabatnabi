@@ -36,7 +36,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "id.sahabatnabi.tokobuku"
+        applicationId = "com.Toko_buku_sahabat_nabi"
         minSdk = 24
         targetSdk = 35
         versionCode = resolvedVersionCode
